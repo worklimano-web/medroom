@@ -4,8 +4,8 @@
 // 3D-прогулка (модель грузится при первом открытии), чертежи (листы и PDF).
 // Надписи — сразу на двух языках в одной ячейке (видна одна): смена языка ничего не сдвигает и не обрезает.
 // Приложение: manifest.webmanifest + sw.js — «Установить» (Android, ПК) или «На экран „Домой“» (iPhone): открывается без адресной строки.
-import { createWalk } from './walk.js?v=202612181842';
-const VER = '202612181842';                       // версия сборки: браузер не берёт старые файлы из кэша
+import { createWalk } from './walk.js?v=202612181913';
+const VER = '202612181913';                       // версия сборки: браузер не берёт старые файлы из кэша
 
 const T = {
   ru: {
@@ -14,9 +14,11 @@ const T = {
     in3d: 'Встать сюда в 3D', open: 'Открыть во весь экран',
     close: 'Закрыть', prev: 'Предыдущий', next: 'Следующий', zin: 'Увеличить', zout: 'Уменьшить',
     load_h: '3D-<i>прогулка</i>', loading: 'Загрузка модели', mb: 'МБ',
-    m_walk: 'Прогулка', m_over: 'Сверху', auto: 'Свет по присутствию', points: 'Точки', start: 'Вход',
-    help_h: 'Как <i>ходить</i>', help_ok: 'Понятно',
-    help: ['Тяните по экрану — осмотреться', 'W A S D или стрелки; на телефоне — джойстик слева внизу', 'Нажмите на пол — пройти туда; на план — перейти в комнату', 'Двери открываются при подходе, свет включается при входе', 'Выключатель у двери — включить или выключить свет', 'Zoom-кабинка — нажмите: подсветка двери красная — занята, зелёная — свободна'],
+    m_walk: 'Прогулка', m_over: 'Сверху', auto: 'Свет по присутствию', auto_hint: 'включается, когда входите в комнату',
+    points: 'Точки обзора', points_hint: 'встать, как на визуализации', points_swipe: 'листайте вбок →', start: 'Вход',
+    help_h: 'Как <i>ходить</i>', help_ok: 'Понятно', help_btn: 'Как ходить', light_on: 'свет включён', light_off: 'свет выключен',
+    help_pc: ['Осмотреться: зажмите мышь или тачпад и тяните в любую сторону', 'Приблизить и отдалить: колесо мыши, щипок или два пальца вверх-вниз на тачпаде, клавиши + −', 'Идти: ↑ ↓ или W S. Повернуть: ← → или Q E (или два пальца вбок на тачпаде). Шаг вбок: A D. Быстрее — с Shift', 'Нажмите на пол — пройти туда; на план справа внизу — перейти в комнату', 'Точки обзора внизу — встать в точку, откуда снята визуализация', 'Двери открываются сами при подходе. Лампочка у названия комнаты — горит ли там свет', 'Свет по присутствию — включается, когда входите; выключатель у двери — вручную', 'Zoom-кабинка — нажмите: подсветка двери красная — занята, зелёная — свободна'],
+    help_touch: ['Осмотреться — ведите пальцем по экрану в любую сторону', 'Приблизить и отдалить — разведите или сведите два пальца', 'Идти — джойстик слева внизу', 'Нажмите на пол — пройти туда; на план справа внизу — перейти в комнату', 'Точки обзора внизу (лента листается вбок) — встать в точку, откуда снята визуализация', 'Двери открываются сами при подходе. Лампочка у названия комнаты — горит ли там свет', 'Свет по присутствию (лампочка внизу справа) — включается, когда входите; выключатель у двери — вручную', 'Zoom-кабинка — нажмите: подсветка двери красная — занята, зелёная — свободна'],
     booth: (i, b) => `Zoom-кабинка ${i} · ${b ? 'занята' : 'свободна'}`,
     lightOn: r => `Свет включён · ${r}`, lightOff: r => `Свет выключен · ${r}`,
     noWebgl: 'Браузер не показывает 3D (нет WebGL). Визуализации и чертежи — в соседних вкладках.', fail: 'Модель не загрузилась. Обновите страницу.',
@@ -33,9 +35,11 @@ const T = {
     in3d: 'Stand here in 3D', open: 'Open full screen',
     close: 'Close', prev: 'Previous', next: 'Next', zin: 'Zoom in', zout: 'Zoom out',
     load_h: '3D <i>walk</i>', loading: 'Loading model', mb: 'MB',
-    m_walk: 'Walk', m_over: 'Top view', auto: 'Presence lighting', points: 'Views', start: 'Entrance',
-    help_h: 'How to <i>walk</i>', help_ok: 'Got it',
-    help: ['Drag on the screen to look around', 'W A S D or arrows; on a phone — the joystick at bottom left', 'Tap the floor to walk there; tap the plan to jump to a room', 'Doors open as you approach, lights switch on as you enter', 'Tap the switch at a door to turn the light on or off', 'Tap a Zoom booth: the door light turns red when occupied, green when free'],
+    m_walk: 'Walk', m_over: 'Top view', auto: 'Presence lighting', auto_hint: 'turns on as you enter a room',
+    points: 'Viewpoints', points_hint: 'stand where a render was taken', points_swipe: 'swipe sideways →', start: 'Entrance',
+    help_h: 'How to <i>walk</i>', help_ok: 'Got it', help_btn: 'How to walk', light_on: 'light on', light_off: 'light off',
+    help_pc: ['Look around: hold the mouse or touchpad and drag in any direction', 'Zoom in and out: mouse wheel, pinch or two fingers up-down on a touchpad, + − keys', 'Walk: ↑ ↓ or W S. Turn: ← → or Q E (or two fingers sideways on a touchpad). Step aside: A D. Hold Shift to go faster', 'Click the floor to walk there; click the plan at bottom right to jump to a room', 'Viewpoints at the bottom — stand where a render was taken', 'Doors open by themselves as you approach. The bulb by the room name shows whether the light is on', 'Presence lighting turns the light on as you enter; the switch at a door works manually', 'Click a Zoom booth: the door light turns red when occupied, green when free'],
+    help_touch: ['Look around — slide a finger in any direction', 'Zoom in and out — spread or pinch two fingers', 'Walk — the joystick at bottom left', 'Tap the floor to walk there; tap the plan at bottom right to jump to a room', 'Viewpoints at the bottom (the strip scrolls sideways) — stand where a render was taken', 'Doors open by themselves as you approach. The bulb by the room name shows whether the light is on', 'Presence lighting (the bulb at bottom right) turns the light on as you enter; the switch at a door works manually', 'Tap a Zoom booth: the door light turns red when occupied, green when free'],
     booth: (i, b) => `Zoom booth ${i} · ${b ? 'occupied' : 'free'}`,
     lightOn: r => `Light on · ${r}`, lightOff: r => `Light off · ${r}`,
     noWebgl: 'This browser cannot show 3D (no WebGL). Renders and drawings are in the other tabs.', fail: 'The model did not load. Please reload the page.',
@@ -73,7 +77,8 @@ function dual(host, ru, en, html) {
 const fmtA = (a, L) => L === 'en' ? String(a).replace(',', '.') : String(a).replace('.', ',');
 const ICON = {
   zoom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
-  dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>'
+  dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>',
+  bulb: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/><path d="M9.5 18.5h5M10.5 21h3" fill="none"/></svg>'
 };
 
 // ------------------------------------------------------------ язык
@@ -88,7 +93,7 @@ function applyLang() {
     dual(e, ru, en, e.dataset.html); e.dataset.done = ru + '|' + en;
   }
   const hl = $('help-list'); hl.textContent = '';
-  for (const s of t('help')) hl.append(el('li', '', s));
+  for (const s of t(isTouch ? 'help_touch' : 'help_pc')) hl.append(el('li', '', s));
   const al = $('apphint-list'); al.textContent = '';
   for (const s of t('ios')) al.append(el('li', '', s));
   for (const [id, k] of [['lb-x', 'close'], ['lb-prev', 'prev'], ['lb-next', 'next'], ['lb-in', 'zin'], ['lb-out', 'zout'], ['install', 'install']]) $(id).setAttribute('aria-label', t(k));
@@ -125,6 +130,7 @@ function setTab(name, fromHash) {
   movePill();
   if (!fromHash && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   if (name === 'walk') start3d();
+  if (name === 'renders') requestAnimationFrame(layoutGallery);
 }
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
   if (lb.open && b.dataset.tab === tab) return userClose();
@@ -132,7 +138,7 @@ for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('c
 });
 addEventListener('hashchange', () => setTab(location.hash.slice(1), true));
 addEventListener('resize', movePill);
-document.fonts && document.fonts.ready.then(movePill);
+document.fonts && document.fonts.ready.then(() => { movePill(); layoutGallery(); });
 
 // ------------------------------------------------------------ визуализации: галерея крупных карточек
 function area(num) { const r = web && web.rooms.find(r => r.num === num); return r ? r.area : ''; }
@@ -149,32 +155,47 @@ function buildGallery() {
   const V = site.views, n = V.length;
   const rented = web ? web.rooms.filter(r => r.rented) : [];
   const sum = rented.reduce((a, r) => a + parseFloat(String(r.area).replace(',', '.')), 0);
-  // факты под заголовком
+  // цифры справа от названия
   const F = $('gfacts'); F.textContent = '';
   const fr = tl('ru', 'facts') || [], fe = tl('en', 'facts') || [];
   const facts = fr.map((f, k) => [f.v === 'area' ? (sum ? sum.toFixed(0) : '—') : String(f.v), f.label, (fe[k] || f).label]);
   facts.push([String(n), T.ru.f_views, T.en.f_views], [String(site.sheets.length), T.ru.f_sheets, T.en.f_sheets]);
   for (const [v, ru, en] of facts) { const d = el('div'), s = el('span'); dual(s, ru, en); d.append(el('b', '', v), s); F.append(d); }
-  dual($('gfoot'), T.ru.gfoot(n), T.en.gfoot(n));
-  // карточки
+  // плашки: картинка, номер, название и площадь — поверх картинки
   const g = $('ggrid'); g.textContent = '';
   V.forEach((v, i) => {
     const b = el('button', 'card'); b.type = 'button';
     const ph = el('div', 'ph'); ph.style.aspectRatio = `${v.w} / ${v.h}`;
     const img = el('img'); img.src = v.file; img.width = v.w; img.height = v.h; img.alt = ''; img.decoding = 'async';
-    if (i < 3) img.fetchPriority = i ? 'auto' : 'high'; else img.loading = 'lazy';
+    if (i < 4) img.fetchPriority = i ? 'auto' : 'high';
     const zm = el('span', 'zm'); zm.innerHTML = ICON.zoom;
-    ph.append(img, zm);
-    const row = el('div', 'row'), ar = el('span', 'ar');
-    dual(ar, roomLine(v, 'ru'), roomLine(v, 'en'));
-    row.append(el('span', 'num', `${pad(i + 1)} / ${pad(n)}`), ar);
-    const name = el('span', 'name'); dual(name, v.ru, v.en);
-    b.append(ph, row, name);
+    const ov = el('div', 'ov'), name = el('span', 'name'), ar = el('span', 'ar');
+    dual(name, v.ru, v.en); dual(ar, roomLine(v, 'ru'), roomLine(v, 'en'));
+    ov.append(name, ar);
+    ph.append(img, el('span', 'num', pad(i + 1)), zm, ov);
+    b.append(ph);
     b.addEventListener('click', () => openLB('views', i));
     g.append(b);
     cards.push({ b, ph, img });
   });
+  layoutGallery();
 }
+// размер плашек: все виды на одном экране, плашки как можно крупнее (перебор числа колонок)
+function layoutGallery() {
+  const g = $('ggrid');
+  if (!cards || !cards.length || $('tab-renders').hidden) return;
+  const W = g.clientWidth, H = g.clientHeight, n = cards.length, v = site.views[0], ar = v.w / v.h;
+  if (W < 50 || H < 50) return;
+  const gap = W < 600 ? 8 : W < 1100 ? 12 : 16;
+  let best = null;
+  for (let c = 1; c <= n; c++) {
+    const r = Math.ceil(n / c), w = Math.min((W - gap * (c - 1)) / c, ((H - gap * (r - 1)) / r) * ar);
+    if (!best || w > best.w + 0.5) best = { c, w };
+  }
+  g.style.gap = gap + 'px';
+  g.style.gridTemplateColumns = `repeat(${best.c}, ${Math.floor(best.w)}px)`;
+}
+new ResizeObserver(layoutGallery).observe($('ggrid'));
 function open3d(key) { pendingView = key; if (lb.open) closeLB(true); setTab('walk'); if (walk) { walk.goView(key); pendingView = null; } }
 
 // ------------------------------------------------------------ 3D-прогулка
@@ -184,23 +205,24 @@ function toast(s) { const e = $('toast'); e.textContent = s; e.classList.add('sh
 function showRoom(r) {
   const c = $('room');
   if (!r || !walk || walk.mode !== 'walk') { c.hidden = true; return; }
-  c.hidden = false; c.textContent = lang === 'en' ? r.en : r.name;
-  c.append(el('span', '', `${fmtA(r.area, lang)} ${t('m2')}`));
+  c.hidden = false; c.innerHTML = ICON.bulb;
+  c.append(lang === 'en' ? r.en : r.name, el('span', '', `${fmtA(r.area, lang)} ${t('m2')}`));
   c.classList.toggle('on', r.target === 1);
+  c.title = t(r.target === 1 ? 'light_on' : 'light_off');
 }
-function renderChips() {
+function renderChips() {                                   // точки обзора: плашки одного размера, длинное — в две строки
   const box = $('vchips'); box.textContent = '';
-  box.append(el('b', '', t('points')));
-  const st = el('button', '', t('start')); st.type = 'button';
-  st.addEventListener('click', () => { walk && walk.setMode('walk'); walk && walk.goStart(); });
-  box.append(st);
-  for (const v of site.views) {
-    if (!web || !web.views[v.key]) continue;
-    const b = el('button', '', lang === 'en' ? v.en : v.ru); b.type = 'button';
-    b.addEventListener('click', () => walk && walk.goView(v.key));
+  const add = (ru, en, cls, fn) => {
+    const b = el('button', cls); b.type = 'button'; dual(b, ru, en);
+    b.addEventListener('click', () => { fn(); $('vpanel').classList.remove('open'); $('vtoggle').setAttribute('aria-expanded', 'false'); });
     box.append(b);
-  }
+  };
+  add(T.ru.start, T.en.start, 'start', () => { walk && walk.setMode('walk'); walk && walk.goStart(); });
+  for (const v of site.views) if (web && web.views[v.key]) add(v.ru, v.en, '', () => walk && walk.goView(v.key));
 }
+$('vtoggle').addEventListener('click', () => { const o = $('vpanel').classList.toggle('open'); $('vtoggle').setAttribute('aria-expanded', o); });
+new ResizeObserver(() => stage.style.setProperty('--dockh', $('dock').offsetHeight + 'px')).observe($('dock'));
+$('helpbtn').addEventListener('click', () => { $('help').hidden = false; $('help-ok').focus(); });
 function hideHelp() { $('help').hidden = true; store.set('mdr-help', '1'); }
 $('help-ok').addEventListener('click', hideHelp);
 $('m-walk').addEventListener('click', () => walk && walk.setMode('walk'));

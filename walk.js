@@ -269,7 +269,7 @@ export function createWalk(host, web, model, ui) {
   const roomAt = (x, z) => { for (const r of rooms.values()) if (inPoly(r.poly, x, z)) return r; return null; };
 
   // ------------------------------------------------------------ состояние
-  const st = { mode: 'over', yaw: 0, pitch: 0, pos: new THREE.Vector3(), target: null, keys: new Set(), joy: [0, 0],
+  const st = { mode: 'over', zoom: 1, yaw: 0, pitch: 0, pos: new THREE.Vector3(), target: null, keys: new Set(), joy: [0, 0],
                room: null, auto: true, offTimers: new Map(), visible: true, run: false };
   const B = web.bounds, rented = [...rooms.values()].filter(r => r.rented);
   const cx = rented.reduce((s, r) => s + r.seed[0], 0) / rented.length, cz = rented.reduce((s, r) => s + r.seed[1], 0) / rented.length;
@@ -316,8 +316,9 @@ export function createWalk(host, web, model, ui) {
     const dx = look[0] - pos[0], dy = look[1] - EYE, dz = look[2] - pos[2];
     st.yaw = Math.atan2(-dx, -dz);
     st.pitch = Math.max(-0.6, Math.min(0.5, Math.atan2(dy, Math.hypot(dx, dz)) * 0.6));
-    st.target = null;
+    st.target = null; st.zoom = 1;
     collide(st.pos);
+    if (camera.aspect) applyFov();
   }
   function goView(key) {
     const v = web.views[key];
@@ -410,21 +411,31 @@ export function createWalk(host, web, model, ui) {
   cv.addEventListener('pointermove', e => {
     const p = ptrs.get(e.pointerId);
     if (!p) { hover(e); return; }
+    if (st.mode === 'walk' && ptrs.size >= 2) {                 // два пальца — приблизить / отдалить
+      p.x = e.clientX; p.y = e.clientY; p.pinch = true;
+      const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchD) zoomBy(d / pinchD);
+      pinchD = d;
+      return;
+    }
     if (st.mode === 'walk') {
-      const k = e.pointerType === 'touch' ? 0.0055 : 0.0038;
+      const k = (e.pointerType === 'touch' ? 0.0055 : 0.0038) / st.zoom;
       st.yaw -= (e.clientX - p.x) * k;
       st.pitch = Math.max(-1.2, Math.min(1.2, st.pitch - (e.clientY - p.y) * k));
       placeCam();
     }
     p.x = e.clientX; p.y = e.clientY;
   });
+  let pinchD = null;
   const up = e => {
-    const p = ptrs.get(e.pointerId);
+    const p = ptrs.get(e.pointerId), many = ptrs.size > 1;
     ptrs.delete(e.pointerId);
-    if (p && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 7 && performance.now() - p.t < 400) tap(e.clientX, e.clientY);
+    if (ptrs.size < 2) pinchD = null;
+    if (many) for (const q of ptrs.values()) q.pinch = true;
+    if (p && !p.pinch && !many && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 7 && performance.now() - p.t < 400) tap(e.clientX, e.clientY);
   };
   cv.addEventListener('pointerup', up);
-  cv.addEventListener('pointercancel', e => ptrs.delete(e.pointerId));
+  cv.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinchD = null; });
   let hoverT = 0;
   function hover(e) {
     if (e.pointerType !== 'mouse' || performance.now() - hoverT < 80) return;
@@ -433,13 +444,25 @@ export function createWalk(host, web, model, ui) {
     const o = h && h.object;
     cv.style.cursor = o && (o.userData.sw !== undefined || o.userData.door || o.userData.booth) ? 'pointer' : (st.mode === 'walk' ? 'grab' : 'default');
   }
-  const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
+  // клавиатура: ↑↓ / W S — вперёд-назад; ← → / Q E — поворот (ноутбук без мыши, Олег 18.12); A D — шаг вбок
+  const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', KeyQ: 'tl', ArrowRight: 'tr', KeyE: 'tr' };
   host.addEventListener('keydown', e => {
     if (KEYS[e.code]) { st.keys.add(KEYS[e.code]); st.target = null; e.preventDefault(); if (st.mode !== 'walk') setMode('walk'); }
     if (e.key === 'Shift') st.run = true;
+    if (st.mode === 'walk' && (e.key === '+' || e.key === '=')) zoomBy(1.15);
+    if (st.mode === 'walk' && (e.key === '-' || e.key === '_')) zoomBy(1 / 1.15);
   });
   host.addEventListener('keyup', e => { if (KEYS[e.code]) st.keys.delete(KEYS[e.code]); if (e.key === 'Shift') st.run = false; });
   host.addEventListener('blur', () => st.keys.clear());
+  // тачпад: два пальца влево-вправо — поворот, вверх-вниз и щипок — приблизить; колесо мыши — приблизить
+  cv.addEventListener('wheel', e => {
+    if (st.mode !== 'walk') return;
+    e.preventDefault();
+    const k = e.deltaMode === 1 ? 16 : 1;
+    if (e.ctrlKey) zoomBy(Math.exp(-e.deltaY * k * 0.012));
+    else { st.yaw -= e.deltaX * k * 0.0032 / st.zoom; zoomBy(Math.exp(-e.deltaY * k * 0.0016)); placeCam(); }
+    ui.onInteract && ui.onInteract();
+  }, { passive: false });
 
   if (ui.joy) {
     const joy = ui.joy, knob = joy.firstElementChild;
@@ -544,6 +567,8 @@ export function createWalk(host, web, model, ui) {
   const ease = x => x * x * (3 - 2 * x);
   function step(dt) {
     if (st.mode === 'walk') {
+      const turn = (st.keys.has('tl') ? 1 : 0) - (st.keys.has('tr') ? 1 : 0);
+      if (turn) { st.yaw += turn * 1.9 * dt; st.target = null; placeCam(); }
       let f = 0, s = 0;
       if (st.keys.has('f')) f += 1; if (st.keys.has('b')) f -= 1;
       if (st.keys.has('r')) s += 1; if (st.keys.has('l')) s -= 1;
@@ -604,13 +629,20 @@ export function createWalk(host, web, model, ui) {
     if (ui.labels) drawLabels();
     drawMini();
   }
+  // приближение в прогулке (щипок, колесо, тачпад, + −): st.zoom 0,8…3,2 — сужает угол обзора камеры
+  function applyFov() {
+    const w = host.clientWidth, h = host.clientHeight;
+    const base = st.mode === 'walk' ? (w < h ? 78 : 64) : (w < h ? 60 : 42), z = st.mode === 'walk' ? st.zoom : 1;
+    camera.fov = 2 * Math.atan(Math.tan(base * Math.PI / 360) / z) * 360 / Math.PI;
+    camera.updateProjectionMatrix();
+  }
+  function zoomBy(k) { if (st.mode !== 'walk') return; st.zoom = Math.max(0.8, Math.min(3.2, st.zoom * k)); applyFov(); }
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = st.mode === 'walk' ? (w < h ? 78 : 64) : (w < h ? 60 : 42);
-    camera.updateProjectionMatrix();
+    applyFov();
     miniSetup();
   }
   new ResizeObserver(resize).observe(host);

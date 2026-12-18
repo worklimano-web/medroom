@@ -95,29 +95,32 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
 .foot .mark{font-size:12px}
 
 /* ---------------------------------------------------------------- визуализации: галерея крупных карточек */
-.gwrap{max-width:1640px;margin:0 auto;padding:calc(var(--hdr) + clamp(30px,6vh,72px)) clamp(16px,4vw,56px) 40px}
-.ghead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:26px 56px;align-items:end;padding-bottom:clamp(26px,4vh,40px);border-bottom:1px solid var(--line);margin-bottom:clamp(26px,4.4vh,48px)}
-.ghead h1{margin:20px 0 0;font:600 clamp(46px,6.6vw,108px)/1 var(--serif);letter-spacing:-.015em}
-.ghead h1 i{font-style:italic;font-weight:500;color:var(--gold2)}
-.ghead p{margin:18px 0 0;max-width:62ch;color:rgba(244,239,228,.78);font-size:clamp(15px,1.15vw,17px)}
-.facts{display:flex;gap:clamp(18px,2.6vw,40px);flex-wrap:wrap}
-.facts div{display:flex;flex-direction:column;gap:9px;padding-left:14px;border-left:1px solid var(--gold-a)}
-.facts b{font:600 clamp(28px,2.5vw,38px)/1 var(--serif)}
-.facts div>span{font:400 10.5px/1.3 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
-.ggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(22px,2.4vw,40px) clamp(16px,2vw,32px)}
-.card{display:flex;flex-direction:column;gap:13px;border:0;padding:0;margin:0;background:none;text-align:left;color:var(--ink);cursor:zoom-in}
-.card .ph{position:relative;border-radius:18px;overflow:hidden;background:#131D35;box-shadow:0 30px 60px -34px rgba(0,0,0,.9);transition:transform .6s var(--ease),box-shadow .6s var(--ease);scroll-margin:calc(var(--hdr) + 16px) 0 calc(var(--bar) + 16px)}
+/* все виды — на один экран, без прокрутки (Олег 18.12): сверху одна строка с названием, ниже плашки; размер плашек считает app.js */
+#tab-renders{overflow:hidden}
+.gfit{position:absolute;inset:var(--hdr) 0 0;display:flex;flex-direction:column;gap:clamp(10px,1.8vh,20px);padding:clamp(12px,2.2vh,24px) clamp(14px,2.6vw,40px) clamp(12px,2.2vh,24px)}
+.gtop{flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:12px 32px;flex-wrap:wrap}
+.gtop .kick{font-size:10.5px;letter-spacing:.18em}
+.gtop .kick::before{width:28px}
+.gtop h1{margin:6px 0 0;font:600 clamp(28px,3vw,52px)/1.05 var(--serif);letter-spacing:-.01em;white-space:nowrap}
+.gtop h1 i{font-style:italic;font-weight:500;color:var(--gold2)}
+.facts{display:flex;gap:clamp(14px,2vw,32px)}
+.facts div{display:flex;flex-direction:column;gap:6px;padding-left:12px;border-left:1px solid var(--gold-a)}
+.facts b{font:600 clamp(22px,1.9vw,30px)/1 var(--serif)}
+.facts div>span{font:400 9.5px/1.25 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.ggrid{flex:1 1 0;min-height:0;display:grid;justify-content:center;align-content:center;gap:14px}
+.card{display:block;border:0;padding:0;margin:0;background:none;text-align:left;color:var(--ink);cursor:zoom-in;min-width:0}
+.card .ph{position:relative;border-radius:16px;overflow:hidden;background:#131D35;box-shadow:0 24px 50px -30px rgba(0,0,0,.95);transition:transform .5s var(--ease),box-shadow .5s var(--ease);container-type:inline-size}
 .card .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.card .ph::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(244,239,228,.08);pointer-events:none;transition:box-shadow .6s}
-.card:hover .ph{transform:translateY(-6px);box-shadow:0 46px 70px -34px rgba(0,0,0,.95)}
-.card:hover .ph::after{box-shadow:inset 0 0 0 1.5px var(--gold)}
-.card .zm{position:absolute;right:14px;bottom:14px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(10,18,36,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(244,239,228,.28);opacity:0;transform:scale(.85);transition:.45s var(--ease)}
-.card .zm svg{width:18px;height:18px}
-.card:hover .zm,.touch .card .zm{opacity:1;transform:none}
-.card .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:0 2px}
-.card .num{font:500 12px/1 var(--mono);letter-spacing:.14em;color:var(--gold)}
-.card .ar{font:400 11.5px/1 var(--mono);letter-spacing:.08em;color:var(--mute)}
-.card .name{display:block;padding:0 2px;font:600 clamp(24px,1.9vw,31px)/1.12 var(--serif)}
+.card .ph::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(244,239,228,.1);pointer-events:none;transition:box-shadow .5s}
+.card:hover .ph{transform:translateY(-4px);box-shadow:0 36px 60px -30px rgba(0,0,0,.95)}
+.card:hover .ph::after{box-shadow:inset 0 0 0 2px var(--gold)}
+.card .ov{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:3px;padding:34px clamp(8px,5cqi,16px) clamp(7px,4cqi,13px);background:linear-gradient(0deg,rgba(6,11,24,.86),rgba(6,11,24,.5) 55%,rgba(6,11,24,0));pointer-events:none}
+.card .name{font:600 clamp(13px,7.4cqi,28px)/1.08 var(--serif)}
+.card .ar{font:400 clamp(8.5px,3.3cqi,11px)/1.2 var(--mono);letter-spacing:.08em;color:rgba(244,239,228,.72)}
+.card .num{position:absolute;left:clamp(7px,4cqi,13px);top:clamp(7px,4cqi,13px);font:500 clamp(9px,3.4cqi,11.5px)/1 var(--mono);letter-spacing:.12em;color:var(--gold2);background:rgba(10,18,36,.6);padding:5px 8px;border-radius:999px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.card .zm{position:absolute;right:clamp(7px,4cqi,13px);top:clamp(7px,4cqi,13px);width:clamp(28px,12cqi,40px);height:clamp(28px,12cqi,40px);border-radius:50%;display:grid;place-items:center;background:rgba(10,18,36,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(244,239,228,.28);opacity:0;transform:scale(.85);transition:.4s var(--ease)}
+.card .zm svg{width:45%;height:45%}
+.card:hover .zm{opacity:1;transform:none}
 
 /* ---------------------------------------------------------------- просмотр во весь экран (меню сверху остаётся) */
 .lb{position:fixed;z-index:35;left:0;right:0;top:var(--hdr);bottom:var(--bar);overflow:hidden}
@@ -181,16 +184,21 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
 .glass{background:var(--glass);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);border:1px solid rgba(244,239,228,.14);box-shadow:0 10px 40px -12px rgba(0,0,0,.5);color:var(--ink)}
 .chip{border-radius:14px;padding:12px 16px;font:600 15px/1 var(--sans);white-space:nowrap}
 .chip span{font:400 12px var(--mono);color:var(--mute);margin-left:10px;letter-spacing:.06em}
-.chip.lamp::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#59627A;margin-right:10px;vertical-align:1px;transition:.3s}
-.chip.lamp.on::before{background:#FFC46B;box-shadow:0 0 10px #FFC46B}
+.chip.lamp{display:flex;align-items:center;gap:10px}
+.chip.lamp svg{width:18px;height:18px;flex:none;color:#7A8398;transition:.3s}
+.chip.lamp.on svg{color:#FFC46B;filter:drop-shadow(0 0 6px rgba(255,196,107,.8))}
+.chip.lamp span{margin-left:0}
+.hbtn{display:flex;align-items:center;gap:8px;height:48px;padding:0 18px 0 14px;border-radius:999px;cursor:pointer;font:600 13px/1 var(--sans)}
+.hbtn svg{width:20px;height:20px;flex:none;color:var(--gold2)}
+.hbtn:hover{background:rgba(201,169,97,.35)}
 .seg{display:flex;border-radius:999px;padding:4px}
 .seg button{border:0;background:none;border-radius:999px;padding:10px 16px;min-height:40px;font:600 13px/1 var(--sans);letter-spacing:.02em;cursor:pointer;color:var(--mute);transition:.3s}
 .seg button .dual{justify-items:center}
 .seg button.on{background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--bg)}
 .ib{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0}
 .ib svg{width:18px;height:18px}
-.mini{position:absolute;right:16px;bottom:84px;width:min(220px,34%);z-index:4;border-radius:14px;cursor:pointer;background:rgba(244,239,228,.75);box-shadow:0 10px 40px -12px rgba(0,0,0,.45)}
-.joy{position:absolute;left:22px;bottom:96px;width:124px;height:124px;border-radius:50%;background:rgba(10,18,36,.28);border:1px solid rgba(244,239,228,.6);z-index:4;touch-action:none;display:none;place-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.mini{position:absolute;right:16px;bottom:calc(var(--dockh,52px) + 30px);width:min(220px,34%);z-index:4;border-radius:14px;cursor:pointer;background:rgba(244,239,228,.75);box-shadow:0 10px 40px -12px rgba(0,0,0,.45)}
+.joy{position:absolute;left:22px;bottom:calc(var(--dockh,52px) + 40px);width:124px;height:124px;border-radius:50%;background:rgba(10,18,36,.28);border:1px solid rgba(244,239,228,.6);z-index:4;touch-action:none;display:none;place-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .joy i{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,var(--gold2),var(--gold));display:block;box-shadow:0 6px 20px -4px rgba(0,0,0,.5)}
 .touch .stage[data-mode=walk] .joy{display:grid}
 .labels{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
@@ -199,13 +207,22 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
 .lbl span{font:500 10.5px var(--mono);color:#3E4860;letter-spacing:.04em}
 .lbl:not(.own){opacity:.55}
 .lbl.own b{font-size:14px}
-.dock{position:absolute;z-index:4;left:16px;right:16px;bottom:16px;display:flex;gap:10px;align-items:center}
-.views{display:flex;gap:6px;flex:1;overflow-x:auto;scrollbar-width:none;border-radius:999px;padding:5px}
-.views::-webkit-scrollbar{display:none}
-.views b{flex:none;align-self:center;font:500 10px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);padding:0 8px 0 12px}
-.views button{flex:none;border:0;background:rgba(244,239,228,.08);border-radius:999px;padding:9px 15px;min-height:38px;font:600 13px/1 var(--sans);cursor:pointer;color:var(--ink);white-space:nowrap;transition:.25s}
-.views button:hover{background:var(--gold);color:var(--bg)}
-.toggle{flex:none;display:flex;align-items:center;gap:10px;font:600 13px/1.1 var(--sans);cursor:pointer;min-height:48px;padding:0 16px;border-radius:999px}
+.dock{position:absolute;z-index:4;left:16px;right:16px;bottom:16px;display:flex;gap:10px;align-items:flex-end}
+/* точки обзора — плашки одного размера, все видны сразу; длинное название — в две строки */
+.vpanel{flex:1;display:flex;align-items:center;gap:10px;border-radius:24px;padding:7px 7px 7px 14px}
+.vhead{flex:none;width:96px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;border:0;background:none;padding:0;color:var(--gold2);font:500 10px/1.25 var(--mono);letter-spacing:.14em;text-transform:uppercase;text-align:left;pointer-events:none}
+.vhead small{font:400 10.5px/1.3 var(--sans);letter-spacing:0;text-transform:none;color:var(--mute)}
+.vhead .swipe{display:none}
+.vhead svg{display:none}
+.vgrid{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:6px}
+.vgrid button{height:44px;border:0;border-radius:22px;background:rgba(244,239,228,.09);padding:3px 12px;display:grid;place-items:center;text-align:center;font:600 12.5px/1.12 var(--sans);color:var(--ink);cursor:pointer;transition:.25s}
+.vgrid button .dual{justify-items:center}
+.vgrid button:hover{background:var(--gold);color:var(--bg)}
+.vgrid button.start{background:rgba(201,169,97,.22);color:var(--gold2)}
+.toggle{flex:none;display:flex;align-items:center;gap:10px;font:600 13px/1.15 var(--sans);cursor:pointer;min-height:58px;padding:0 16px;border-radius:24px;max-width:250px}
+.toggle>svg{width:20px;height:20px;flex:none;color:#FFC46B}
+.toggle>span{display:flex;flex-direction:column;gap:3px}
+.toggle small{font:400 11px/1.25 var(--sans);color:var(--mute)}
 .toggle input{appearance:none;width:38px;height:22px;border-radius:11px;background:rgba(244,239,228,.2);position:relative;cursor:pointer;margin:0;transition:.25s;flex:none}
 .toggle input::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--ink);transition:.25s}
 .toggle input:checked{background:var(--gold)}
@@ -244,9 +261,7 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
   .tabs button{padding:11px 16px}
   .hb .lbl2{display:none}
   .hb{width:40px;padding:0}
-  .ghead{grid-template-columns:1fr}
 }
-@media (max-width:1100px){ .ggrid{grid-template-columns:repeat(2,minmax(0,1fr))} }
 
 /* ---------------------------------------------------------------- телефон: вкладки внизу */
 @media (max-width:900px){
@@ -260,11 +275,11 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
   .tabs button svg{display:block;width:22px;height:22px}
   .tabs button[aria-selected=true]{color:var(--gold2);background:rgba(201,169,97,.1)}
   .pill{display:none}
-  .gwrap{padding:calc(var(--hdr) + 26px) 16px 28px}
-  .ghead{grid-template-columns:1fr;gap:22px}
-  .ghead h1{font-size:clamp(40px,11vw,64px);margin-top:14px}
-  .facts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .dwrap{padding:calc(var(--hdr) + 26px) 16px 28px}
+  .gtop h1{font-size:min(6.4vw,34px)}
+  .gtop .facts{display:none}
+  .ggrid{gap:8px}
+  .card .ph{border-radius:12px}
   .dhead{grid-template-columns:1fr;margin-bottom:30px;padding-bottom:26px}
   .lb-nav{width:52px;height:52px;margin-top:-26px}
   .lb-nav svg{width:24px;height:24px}
@@ -272,15 +287,27 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
   .lb-info{padding:60px 18px 18px}
   .lb-info h2{font-size:clamp(32px,9vw,46px)}
   .lb-info p{font-size:14.5px}
-  .mini{bottom:76px;width:min(170px,42%)}
-  .joy{bottom:84px}
-  .dock{left:10px;right:10px;bottom:10px}
+  .mini{width:min(170px,42%)}
+  .dock{left:10px;right:10px;bottom:10px;align-items:flex-end}
+  /* телефон: точки обзора — одна лента с прокруткой вбок (Олег 18.12), плашки одного размера, подпись до 3 строк; полоса прокрутки видна */
+  .vpanel{flex-direction:column;align-items:stretch;gap:6px;padding:8px 8px 6px;border-radius:20px}
+  .vhead{width:auto;flex-direction:row;align-items:baseline;gap:10px;padding:0 4px;font-size:10px}
+  .vhead small{display:none}
+  .vhead .swipe{display:inline;color:var(--gold2);opacity:.8}
+  .vhead svg{display:none}
+  .vgrid{display:grid;grid-auto-flow:column;grid-auto-columns:112px;grid-template-columns:none;grid-template-rows:54px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:9px;scrollbar-width:thin;scrollbar-color:var(--gold) rgba(244,239,228,.14)}
+  .vgrid::-webkit-scrollbar{height:4px}
+  .vgrid::-webkit-scrollbar-thumb{background:var(--gold);border-radius:2px}
+  .vgrid::-webkit-scrollbar-track{background:rgba(244,239,228,.14);border-radius:2px}
+  .vgrid button{height:54px;border-radius:16px;font-size:11.5px;line-height:1.1;padding:3px 6px;scroll-snap-align:start;hyphens:auto;overflow-wrap:anywhere}
   .toggle>span{display:none}
-  .toggle{padding:0 12px}
+  .toggle{padding:0 12px;min-height:56px;border-radius:22px}
+  .hbtn span{display:none}
+  .hbtn{width:48px;padding:0;justify-content:center}
   .seg button{padding:9px 12px}
-  .tl{top:12px;left:12px}.tr{top:12px;right:12px}
+  .tl{top:70px;left:12px}.tr{top:12px;right:12px}
+  .toast{top:126px}
 }
-@media (max-width:620px){ .ggrid{grid-template-columns:1fr} }
 @media (max-width:360px){ .mark i{display:none} }
 /* телефон лёжа: вкладки в шапке, низ — под картинку */
 @media (max-width:950px) and (max-height:520px) and (orientation:landscape){
@@ -295,7 +322,6 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
   .lb-info h2{font-size:30px;margin:8px 0 0}
   .lb-info .acts{margin-top:10px}
   .lb-top{padding:10px 14px}
-  .mini{bottom:70px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -333,17 +359,15 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
 
 <main>
 <section id="tab-renders" class="tab page in" role="tabpanel" aria-labelledby="t-renders">
-  <div class="gwrap">
-    <div class="ghead">
+  <div class="gfit">
+    <div class="gtop">
       <div>
         <div class="kick" data-t="hero_kick"></div>
-        <h1 data-t="hero_h" data-html="1">Реконструкция медцентра</h1>
-        <p data-t="hero_p"></p>
+        <h1 data-t="hero_h" data-html="1"></h1>
       </div>
       <div id="gfacts" class="facts"></div>
     </div>
     <div id="ggrid" class="ggrid"></div>
-    <div class="foot"><span class="mark">TECH-OM <b>HH</b> <i>DESIGN</i></span><span id="gfoot"></span></div>
   </div>
 </section>
 
@@ -360,6 +384,7 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
         <button id="m-walk" type="button" data-t="m_walk">Прогулка</button>
         <button id="m-over" type="button" class="on" data-t="m_over">Сверху</button>
       </div>
+      <button id="helpbtn" class="hbtn glass" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 4"/><circle cx="12" cy="17.4" r=".6" fill="currentColor"/></svg><span data-t="help_btn">Как ходить</span></button>
       <button id="expand" class="ib glass" type="button" aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <div id="labels" class="labels"></div>
@@ -371,9 +396,12 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
       <ul id="help-list"></ul>
       <button id="help-ok" type="button" class="btn solid" data-t="help_ok">Понятно</button>
     </div>
-    <div class="dock">
-      <div id="vchips" class="views glass"></div>
-      <label class="toggle glass"><input type="checkbox" id="auto" checked><span data-t="auto">Свет по присутствию</span></label>
+    <div class="dock" id="dock">
+      <div class="vpanel glass" id="vpanel">
+        <button class="vhead" id="vtoggle" type="button" aria-expanded="false"><span data-t="points">Точки обзора</span><small data-t="points_hint">встать, как на визуализации</small><small class="swipe" data-t="points_swipe">листайте →</small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg></button>
+        <div id="vchips" class="vgrid"></div>
+      </div>
+      <label class="toggle glass" id="autolbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><span><b data-t="auto">Свет по присутствию</b><small data-t="auto_hint">включается, когда входите в комнату</small></span><input type="checkbox" id="auto" checked></label>
     </div>
   </div>
 </section>
@@ -423,6 +451,6 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
   <button id="apphint-ok" type="button" class="btn solid" data-t="ok">Понятно</button>
 </div>
 
-<script type="module" src="app.js?v=202612181842"></script>
+<script type="module" src="app.js?v=202612181913"></script>
 </body>
 </html>
