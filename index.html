@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>МЕДРУМ — 3D-прогулка и чертежи</title>
+<meta name="claude:search" content="Сайт объекта для подрядчика: виртуальная 3D-прогулка по первому этажу офиса, перестроенного под клинику, визуализации кабинетов, лаунжа и кухни, комплект рабочих чертежей (планы, развёртки перегородок, разрезы) с увеличением. В прогулке можно ходить от первого лица или смотреть макет сверху; двери открываются при подходе, свет включается при входе в помещение и выключателем у двери. Похоже на виртуальный тур по объекту недвижимости.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111316);--ink:light-dark(#16181B,#ECEDEE);--mute:light-dark(#6A7078,#9AA0A8);--line:light-dark(#E1E3E6,#2A2E33);--panel:light-dark(#F5F6F7,#191C20);--acc:#FF4F17;--acc-t:light-dark(#D9400C,#FF7A47);--sky:#dbe6ef}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:72px}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:18px;height:58px}
+.brand{font:600 14px/1 Unbounded,sans-serif;letter-spacing:.02em;white-space:nowrap}
+.brand b{font-weight:700}
+.brand i{display:inline-block;width:3px;height:14px;background:var(--acc);transform:skewX(-20deg);margin:0 2px 0 8px;vertical-align:-2px}
+nav{display:flex;gap:4px;flex:1}
+nav a{text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600;font-size:15px;color:var(--mute);white-space:nowrap}
+nav a:hover{color:var(--ink);background:var(--panel)}
+#lang{border:1px solid var(--line);background:none;border-radius:8px;padding:6px 12px;min-height:40px;cursor:pointer;font-weight:700;font-size:14px}
+.hero{padding:28px 0 8px}
+.hero h1{font:600 clamp(30px,5vw,50px)/1.05 Unbounded,sans-serif;margin:0 0 10px;letter-spacing:-.01em}
+.hero h1 small{display:block;font:500 clamp(15px,1.8vw,18px)/1.4 Manrope,sans-serif;color:var(--mute);margin-top:12px;letter-spacing:0}
+.marks{display:inline-flex;gap:5px;margin-right:12px;vertical-align:.12em}
+.marks i{width:4px;height:.7em;background:var(--acc);transform:skewX(-20deg)}
+.stage{position:relative;height:min(74vh,760px);min-height:420px;background:var(--sky);border-radius:14px;overflow:hidden;outline:none;margin-top:18px;user-select:none;-webkit-user-select:none}
+.stage.max{position:fixed;inset:0;height:auto;margin:0;border-radius:0;z-index:50}
+.gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;color:#16181B;font-weight:600;background:var(--sky);z-index:5}
+.load .bar{width:240px;height:4px;background:rgba(22,24,27,.12);border-radius:2px;overflow:hidden}
+.load .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.hud{position:absolute;z-index:4;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tl{top:12px;left:12px;right:12px;pointer-events:none}
+.tl>*{pointer-events:auto}
+.tr{top:12px;right:12px}
+.chip{background:rgba(255,255,255,.94);color:#16181B;border-radius:10px;padding:8px 12px;font-weight:700;font-size:15px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chip span{font:500 13px 'JetBrains Mono',monospace;color:#6A7078;margin-left:8px}
+.chip.lamp::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#c9cdd2;margin-right:8px;vertical-align:1px}
+.chip.lamp.on::before{background:#ffb347;box-shadow:0 0 8px #ffb347}
+.seg{display:flex;background:rgba(255,255,255,.94);border-radius:10px;padding:3px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button{border:0;background:none;border-radius:8px;padding:8px 13px;min-height:40px;font-weight:700;font-size:14px;cursor:pointer;color:#6A7078}
+.seg button.on{background:#16181B;color:#fff}
+.ib{border:0;background:rgba(255,255,255,.94);border-radius:10px;width:46px;height:46px;display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12);color:#16181B}
+.ib svg{width:20px;height:20px}
+.mini{position:absolute;right:12px;bottom:12px;width:min(200px,34%);z-index:4;background:rgba(255,255,255,.55);border-radius:10px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.joy{position:absolute;left:18px;bottom:18px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.38);border:2px solid rgba(255,255,255,.85);z-index:4;touch-action:none;display:none;place-items:center}
+.joy i{width:48px;height:48px;border-radius:50%;background:rgba(22,24,27,.78);display:block}
+.touch .stage[data-mode=walk] .joy{display:grid}
+.labels{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;text-align:center;font-size:12px;line-height:1.2;color:#16181B;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.lbl b{display:block;font-weight:700;font-size:13px}
+.lbl span{font:500 11px 'JetBrains Mono',monospace;color:#4B4F56}
+.lbl:not(.own){opacity:.6}
+.lbl.own b{font-size:14px}
+.toast{position:absolute;left:50%;bottom:22px;transform:translate(-50%,20px);background:#16181B;color:#fff;border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px;opacity:0;transition:.25s;z-index:6;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.help{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,88%);background:rgba(255,255,255,.96);color:#16181B;border-radius:14px;padding:18px 20px;z-index:5;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.help h3{margin:0 0 8px;font:600 17px Unbounded,sans-serif}
+.help ul{margin:0 0 12px;padding-left:18px}
+.help li{margin:3px 0}
+.help button{border:0;background:#16181B;color:#fff;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer}
+.below{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 0}
+.views{display:flex;gap:8px;flex:1 1 360px;padding-bottom:4px}
+.views button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:42px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.views button:hover{border-color:var(--acc)}
+.views b{font:700 12px Unbounded,sans-serif;color:var(--mute);align-self:center;margin-right:4px;white-space:nowrap;flex:none}
+.toggle{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;cursor:pointer;min-height:44px}
+.toggle input{appearance:none;width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:.2s}
+.toggle input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.toggle input:checked{background:var(--acc)}
+.toggle input:checked::after{left:21px}
+.toggle input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px 24px;list-style:none;padding:16px 0 0;margin:0;color:var(--mute);font-size:15px}
+.tips li b{color:var(--ink);display:block;font-size:15px}
+section.band{padding:56px 0 8px}
+h2{font:600 clamp(24px,3.4vw,34px)/1.1 Unbounded,sans-serif;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 22px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px}
+.card{border:0;padding:0;background:none;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:8px}
+.card img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;background:var(--panel);display:block;transition:transform .2s}
+.card:hover img{transform:translateY(-2px)}
+.card:focus-visible{outline:3px solid var(--acc);outline-offset:4px;border-radius:10px}
+.card .t{font-weight:700;font-size:16px;line-height:1.3}
+.sheet img{aspect-ratio:1.414;object-fit:contain;background:#fff;border:1px solid var(--line)}
+.sheet .code{font:500 13px 'JetBrains Mono',monospace;color:var(--acc-t)}
+.sheet .meta{font:500 13px 'JetBrains Mono',monospace;color:var(--mute)}
+.dl{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:10px 18px;border-radius:10px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:700;margin:-8px 0 24px}.dl:hover{background:var(--acc);color:#fff}.dl span{font:500 13px 'JetBrains Mono',monospace;opacity:.75}
+.lead-sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px;margin-bottom:26px}
+footer{margin-top:64px;border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);font-size:14px}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.lb{position:fixed;inset:0;z-index:100;background:rgba(14,16,19,.94);display:flex;flex-direction:column}
+.lb[hidden]{display:none}
+.lb-top{display:flex;align-items:center;gap:12px;padding:10px 12px;color:#fff}
+.lb-top .cap{flex:1;font-weight:600;font-size:15px;line-height:1.3}
+.lb-top .cap small{display:block;font:500 12px 'JetBrains Mono',monospace;color:#9AA0A8}
+.lb-btn{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:10px;min-width:44px;height:44px;padding:0 12px;cursor:pointer;font-weight:700;font-size:16px}
+.lb-btn:hover{background:rgba(255,255,255,.22)}
+.lb-view{flex:1;position:relative;overflow:hidden;touch-action:none;cursor:grab}
+.lb-view img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;background:rgba(22,24,27,.72);font-size:24px}.lb-nav:hover{background:rgba(22,24,27,.9)}
+.lb-nav.prev{left:10px}.lb-nav.next{right:10px}
+@media(max-width:700px){.tl{top:68px}nav a{padding:8px 6px;font-size:13px}.brand{font-size:12px}.stage{height:72vh;border-radius:10px}.seg button{padding:8px 10px}.hero{padding-top:18px}header .wrap{gap:8px}}
+@media(max-width:480px){.brand{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><b>PRIME</b> ENGINEERING<i></i><i></i></div>
+  <nav class="scroll">
+    <a href="#walk" data-t="nav_walk">3D-прогулка</a>
+    <a href="#views" data-t="nav_views">Визуализации</a>
+    <a href="#sheets" data-t="nav_sheets">Чертежи</a>
+  </nav>
+  <button id="lang" type="button" aria-label="Language">EN</button>
+</div></header>
+
+<main>
+<section id="walk" class="hero"><div class="wrap">
+  <h1><span class="marks"><i></i><i></i></span><span data-t="h1">МЕДРУМ · 1-й этаж</span>
+    <small data-t="lead">Перепланировка офиса под клинику — 3D-прогулка по модели, визуализации и рабочие чертежи</small></h1>
+  <div id="stage" class="stage" tabindex="0" data-mode="over" aria-label="3D">
+    <div id="load" class="load"><span id="loadtxt" data-t="loading">Загрузка модели…</span><div class="bar"><i id="loadbar"></i></div></div>
+    <div class="hud tl"><span id="room" class="chip lamp" hidden></span></div>
+    <div class="hud tr">
+      <div class="seg" role="group">
+        <button id="m-walk" type="button" data-t="m_walk">Прогулка</button>
+        <button id="m-over" type="button" class="on" data-t="m_over">Сверху</button>
+      </div>
+      <button id="expand" class="ib" type="button" aria-label="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div id="labels" class="labels"></div>
+    <canvas id="mini" class="mini" aria-label="План"></canvas>
+    <div id="joy" class="joy"><i></i></div>
+    <div id="toast" class="toast"></div>
+    <div id="help" class="help" hidden>
+      <h3 data-t="help_h">Как ходить</h3>
+      <ul id="help-list"></ul>
+      <button id="help-ok" type="button" data-t="help_ok">Понятно</button>
+    </div>
+  </div>
+  <div class="below">
+    <div id="vchips" class="views scroll"></div>
+    <label class="toggle"><input type="checkbox" id="auto" checked><span data-t="auto">Свет по присутствию</span></label>
+  </div>
+  <ul class="tips" id="tips"></ul>
+</div></section>
+
+<section id="views" class="band"><div class="wrap">
+  <h2 data-t="views_h">Визуализации</h2>
+  <p class="sub" data-t="views_sub">Кабинеты, холл, лаунж, кухня и Zoom-кабинки — как будет после ремонта</p>
+  <div id="vgrid" class="grid"></div>
+</div></section>
+
+<section id="sheets" class="band"><div class="wrap">
+  <h2 data-t="sheets_h">Рабочие чертежи</h2>
+  <p class="sub" id="sheets-sub"></p>
+  <p><a id="pdf" class="dl" href="#" download></a></p>
+  <div id="sgrid-lead" class="lead-sheets"></div>
+  <div id="sgrid" class="grid"></div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span><b>PRIME ENGINEERING</b> · МЕДРУМ (MDR)</span>
+  <span id="foot-date"></span>
+</div></footer>
+
+<div id="lb" class="lb" hidden role="dialog" aria-modal="true">
+  <div class="lb-top">
+    <div class="cap" id="lb-cap"></div>
+    <button class="lb-btn" id="lb-out" type="button" aria-label="−">−</button>
+    <button class="lb-btn" id="lb-in" type="button" aria-label="+">+</button>
+    <button class="lb-btn" id="lb-x" type="button" aria-label="Close">✕</button>
+  </div>
+  <div class="lb-view" id="lb-view">
+    <img id="lb-img" alt="">
+    <button class="lb-btn lb-nav prev" id="lb-prev" type="button" aria-label="Previous">‹</button>
+    <button class="lb-btn lb-nav next" id="lb-next" type="button" aria-label="Next">›</button>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
