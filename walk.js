@@ -87,7 +87,7 @@ export function createWalk(host, web, model, ui) {
   // ------------------------------------------------------------ геометрия
   const groups = {};
   for (const g of ['arch', 'glass', 'door', 'ceil', 'furn', 'leaf', 'led', 'bled']) { groups[g] = new THREE.Group(); scene.add(groups[g]); }
-  const leafGroups = new Map(), floorMeshes = [], solidMeshes = [], ledByRoom = new Map(), booths = new Map();
+  const leafGroups = new Map(), floorMeshes = [], solidMeshes = [], ledByRoom = new Map(), booths = new Map(), people = new Map();
   const RED = new THREE.Color(0.85, 0.07, 0.05), GREEN = new THREE.Color(0.08, 0.78, 0.32), busy0 = web.booths_busy || [];
   const glowTex = (() => {                         // мягкое свечение: ярко у источника (u = 0), к краю гаснет
     const c = document.createElement('canvas'); c.width = 256; c.height = 4;
@@ -135,6 +135,11 @@ export function createWalk(host, web, model, ui) {
     } else { const bm = /^Zoom-\S+ (\d+)/.exec(r.n || ''); if (bm) bi = +bm[1]; }
     const mesh = new THREE.Mesh(geo, mat);
     if (bi) mesh.userData.booth = bi;
+    if (bi && /человек/.test(r.n)) {                // человек в кабинке — виден, пока кабинка занята
+      if (!people.has(bi)) people.set(bi, []);
+      people.get(bi).push(mesh);
+      mesh.visible = busy0.includes(bi);
+    }
     if (rec.t > 0) mesh.renderOrder = 2;
     if (r.g === 'leaf') {
       let lg = leafGroups.get(r.n);
@@ -353,6 +358,7 @@ export function createWalk(host, web, model, ui) {
     const b = booths.get(i);
     b.busy = !b.busy;
     b.mat.color.copy(b.busy ? RED : GREEN);
+    for (const m of people.get(i) || []) m.visible = b.busy;
     if (ui.onBooth) ui.onBooth(i, b.busy);
   }
   function tap(px, py) {
