@@ -6,7 +6,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const EYE = 1.6, R = 0.28, WALK = 1.5, RUN = 2.8, DOOR_NEAR = 1.7;
-const DOOR_SLACK = 0.32, DOOR_R = 0.12;   // проход в дверь: промах до 30 см вбок подводит в проём (Олег 18.12); в проёме тело уже — косяки не цепляют
+const DOOR_SLACK = 0.32, DOOR_R = 0.12;
+const PITCH = 0.62;                       // взгляд вверх-вниз — сдвигом кадра (как сдвиг объектива у архитекторов), не наклоном камеры
+const FOV_WALK = [60, 68];                // угол обзора по вертикали в прогулке: экран лёжа / стоя (было 64 / 78 — искажало на телефоне)   // проход в дверь: промах до 30 см вбок подводит в проём (Олег 18.12); в проёме тело уже — косяки не цепляют
 
 export function createWalk(host, web, model, ui) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -309,7 +311,8 @@ export function createWalk(host, web, model, ui) {
   }
   function placeCam() {
     camera.position.set(st.pos.x, EYE, st.pos.z);
-    camera.rotation.set(st.pitch, st.yaw, 0, 'YXZ');
+    camera.rotation.set(0, st.yaw, 0, 'YXZ');                  // камера всегда ровная: вертикали прямые (без «рыбьего глаза», Олег 18.12)
+    applyShift();
   }
   function lookFrom(pos, look) {
     st.pos.set(pos[0], 0, pos[2]);
@@ -405,7 +408,7 @@ export function createWalk(host, web, model, ui) {
   cv.addEventListener('pointerdown', e => {
     host.focus({ preventScroll: true });
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() });
-    if (st.mode === 'walk') cv.setPointerCapture(e.pointerId);
+    if (st.mode === 'walk') try { cv.setPointerCapture(e.pointerId); } catch { }
     ui.onInteract && ui.onInteract();
   });
   cv.addEventListener('pointermove', e => {
@@ -421,7 +424,7 @@ export function createWalk(host, web, model, ui) {
     if (st.mode === 'walk') {
       const k = (e.pointerType === 'touch' ? 0.0055 : 0.0038) / st.zoom;
       st.yaw -= (e.clientX - p.x) * k;
-      st.pitch = Math.max(-1.2, Math.min(1.2, st.pitch - (e.clientY - p.y) * k));
+      st.pitch = Math.max(-PITCH, Math.min(PITCH, st.pitch - (e.clientY - p.y) * k));
       placeCam();
     }
     p.x = e.clientX; p.y = e.clientY;
@@ -632,9 +635,16 @@ export function createWalk(host, web, model, ui) {
   // приближение в прогулке (щипок, колесо, тачпад, + −): st.zoom 0,8…3,2 — сужает угол обзора камеры
   function applyFov() {
     const w = host.clientWidth, h = host.clientHeight;
-    const base = st.mode === 'walk' ? (w < h ? 78 : 64) : (w < h ? 60 : 42), z = st.mode === 'walk' ? st.zoom : 1;
+    const base = st.mode === 'walk' ? FOV_WALK[w < h ? 1 : 0] : (w < h ? 60 : 42), z = st.mode === 'walk' ? st.zoom : 1;
     camera.fov = 2 * Math.atan(Math.tan(base * Math.PI / 360) / z) * 360 / Math.PI;
     camera.updateProjectionMatrix();
+    applyShift();
+  }
+  function applyShift() {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (st.mode !== 'walk' || !w || !h || !st.pitch) { if (camera.view && camera.view.enabled) camera.clearViewOffset(); return; }
+    const dy = -Math.tan(st.pitch) / Math.tan(camera.fov * Math.PI / 360) * (h / 2);
+    camera.setViewOffset(w, h, 0, dy, w, h);
   }
   function zoomBy(k) { if (st.mode !== 'walk') return; st.zoom = Math.max(0.8, Math.min(3.2, st.zoom * k)); applyFov(); }
   function resize() {
