@@ -3,6 +3,7 @@
  "project": {
   "ru": {
    "title": "Реконструкция медцентра",
+   "short": "Медцентр",
    "floor": "1-й этаж",
    "hero_kick": "Проект интерьера · 1-й этаж",
    "hero_h": "Реконструкция <i>медцентра</i>",
@@ -20,6 +21,7 @@
   },
   "en": {
    "title": "Medical centre reconstruction",
+   "short": "Medcentre",
    "floor": "1st floor",
    "hero_kick": "Interior project · 1st floor",
    "hero_h": "Medical centre <i>reconstruction</i>",
@@ -253,8 +255,8 @@
    "key": "booths",
    "ru": "Zoom-кабинки вблизи",
    "en": "Zoom booths close-up",
-   "d_ru": "Тёмная отделка, внутри войлок, столешница, пуф и свет; подсветка двери: красная — занята, зелёная — свободна",
-   "d_en": "Dark finish, felt lining, desk top, pouf and light; door light: red — occupied, green — free",
+   "d_ru": "Тёмная отделка, внутри войлок, столешница сбоку, офисное кресло и свет; подсветка двери: красная — занята, зелёная — свободна",
+   "d_en": "Dark finish, felt lining, side desk, office chair and light; door light: red — occupied, green — free",
    "room": 6,
    "file": "views/booths.webp",
    "thumb": "views/booths_t.webp",

@@ -6,6 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const EYE = 1.6, R = 0.28, WALK = 1.5, RUN = 2.8, DOOR_NEAR = 1.7;
+const DOOR_SLACK = 0.32, DOOR_R = 0.12;   // проход в дверь: промах до 30 см вбок подводит в проём (Олег 18.12); в проёме тело уже — косяки не цепляют
 
 export function createWalk(host, web, model, ui) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -214,7 +215,7 @@ export function createWalk(host, web, model, ui) {
     if (!D) {
       const alongX = Math.abs(d.pivot[1] - d.c[1]) < 0.02;
       const hw = d.w / 2;
-      D = { id: d.door, c: d.c, leaves: [], open: 0, target: 0, near: false, rooms: d.rooms,
+      D = { id: d.door, c: d.c, leaves: [], open: 0, target: 0, near: false, rooms: d.rooms, alongX, hw,
             box: alongX ? [d.c[0] - hw, d.c[1] - 0.06, d.c[0] + hw, d.c[1] + 0.06] : [d.c[0] - 0.06, d.c[1] - hw, d.c[0] + 0.06, d.c[1] + hw] };
       doors.set(d.door, D);
     }
@@ -223,12 +224,33 @@ export function createWalk(host, web, model, ui) {
 
   // ------------------------------------------------------------ препятствия
   const blocks = web.solid.concat(web.furn);
-  function collide(p) {
+  // воронка у открытой двери: идёшь к проёму — плавно подводит к нему вбок (до DOOR_SLACK за косяк)
+  function funnel(p, mv) {
+    let inDoor = false;
+    for (const D of doors.values()) {
+      if (D.open < 0.35 && D.target < 1) continue;
+      const u = D.alongX ? p.x - D.c[0] : p.z - D.c[1];          // вдоль проёма
+      const n = D.alongX ? p.z - D.c[1] : p.x - D.c[0];          // поперёк (до плоскости двери)
+      if (Math.abs(n) > 0.8 || Math.abs(u) > D.hw + DOOR_SLACK) continue;
+      const lim = Math.max(0, D.hw - DOOR_R - 0.03);
+      if (Math.abs(n) < 0.42 && Math.abs(u) <= D.hw) inDoor = true;
+      if (Math.abs(u) <= lim) continue;
+      const vn = mv ? (D.alongX ? mv[1] : mv[0]) : 0;
+      if (Math.abs(n) >= 0.3 && !(vn * n < 0)) continue;              // вдоль стены мимо двери — не тянет
+      const k = Math.abs(n) < 0.3 ? 0.6 : 0.3;
+      const nu = u + (Math.sign(u) * lim - u) * k;
+      if (D.alongX) p.x = D.c[0] + nu; else p.z = D.c[1] + nu;
+      if (Math.abs(n) < 0.42) inDoor = true;
+    }
+    return inDoor;
+  }
+  function collide(p, mv) {
     const extra = [];
     for (const D of doors.values()) if (D.open < 0.35) extra.push(D.box);
+    const rr = funnel(p, mv) ? DOOR_R : R;
     for (let it = 0; it < 3; it++) {
       for (const list of [blocks, extra]) for (const r of list) {
-        const x0 = r[0] - R, z0 = r[1] - R, x1 = r[2] + R, z1 = r[3] + R;
+        const x0 = r[0] - rr, z0 = r[1] - rr, x1 = r[2] + rr, z1 = r[3] + rr;
         if (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1) {
           const dl = p.x - x0, dr = x1 - p.x, dt = p.z - z0, db = z1 - p.z, m = Math.min(dl, dr, dt, db);
           if (m === dl) p.x = x0; else if (m === dr) p.x = x1; else if (m === dt) p.z = z0; else p.z = z1;
@@ -544,7 +566,7 @@ export function createWalk(host, web, model, ui) {
         const k = Math.min(1, l) / l;
         const ox = st.pos.x, oz = st.pos.z;
         st.pos.x += mx * k * sp; st.pos.z += mz * k * sp;
-        collide(st.pos);
+        collide(st.pos, [mx, mz]);
         if (st.target && Math.hypot(st.pos.x - ox, st.pos.z - oz) < sp * 0.15) st.target = null;
         placeCam();
         updateRoom(false);
@@ -620,6 +642,7 @@ export function createWalk(host, web, model, ui) {
     },
     get mode() { return st.mode; },
     get room() { return st.room; },
+    get pos() { return [st.pos.x, st.pos.z]; },               // для проверок прохода через двери
     stats: { tris: web.stats.tris, doors: doors.size, switches: switches.length }
   };
 }

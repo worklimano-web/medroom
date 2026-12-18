@@ -1,14 +1,18 @@
 // Сайт объекта для подрядчика (TECH-OM HH DESIGN) — шаблон tools/site/template, данные объекта — site.json
 // (tools/site/build_site.py из <объект>/site/site.config.json).
-// Вкладки: визуализации (по одной на экран), 3D-прогулка (модель грузится при первом открытии), чертежи (листы и PDF).
-import { createWalk } from './walk.js?v=202612181607';
-const VER = '202612181607';                       // версия сборки: браузер не берёт старые файлы из кэша
+// Вкладки: визуализации (галерея крупных карточек; нажатие — вид плавно раскрывается во весь экран, меню сверху остаётся),
+// 3D-прогулка (модель грузится при первом открытии), чертежи (листы и PDF).
+// Надписи — сразу на двух языках в одной ячейке (видна одна): смена языка ничего не сдвигает и не обрезает.
+// Приложение: manifest.webmanifest + sw.js — «Установить» (Android, ПК) или «На экран „Домой“» (iPhone): открывается без адресной строки.
+import { createWalk } from './walk.js?v=202612181842';
+const VER = '202612181842';                       // версия сборки: браузер не берёт старые файлы из кэша
 
 const T = {
   ru: {
     tab_renders: 'Визуализации', tab_walk: '3D-прогулка', tab_drawings: 'Чертежи',
-    f_views: 'визуализаций', f_sheets: 'листов чертежей',
-    scroll: 'Листайте', in3d: 'Встать сюда в 3D', zoom: 'Во весь экран',
+    f_views: 'визуализаций', f_sheets: 'листов чертежей', m2: 'м²',
+    in3d: 'Встать сюда в 3D', open: 'Открыть во весь экран',
+    close: 'Закрыть', prev: 'Предыдущий', next: 'Следующий', zin: 'Увеличить', zout: 'Уменьшить',
     load_h: '3D-<i>прогулка</i>', loading: 'Загрузка модели', mb: 'МБ',
     m_walk: 'Прогулка', m_over: 'Сверху', auto: 'Свет по присутствию', points: 'Точки', start: 'Вход',
     help_h: 'Как <i>ходить</i>', help_ok: 'Понятно',
@@ -18,12 +22,16 @@ const T = {
     noWebgl: 'Браузер не показывает 3D (нет WebGL). Визуализации и чертежи — в соседних вкладках.', fail: 'Модель не загрузилась. Обновите страницу.',
     d_kick: 'Рабочая документация', d_h: 'Рабочие <i>чертежи</i>',
     sheets_sub: (n, d) => `Комплект из ${n} листов A3, редакция ${d}. Нажмите на лист — откроется во весь экран с увеличением.`,
-    sheetOf: (i, n) => `Лист ${i} / ${n}`, pdf: 'Скачать PDF', foot: d => `редакция ${d}`
+    sheetOf: (i, n) => `Лист ${i} / ${n}`, pdf: 'Скачать PDF', foot: d => `редакция ${d}`, gfoot: n => `${n} визуализаций`,
+    install: 'Установить', fs: 'Во весь экран', fsx: 'Выйти из полноэкранного режима',
+    ios_h: 'Как <i>приложение</i>', ok: 'Понятно',
+    ios: ['Нажмите «Поделиться» в Safari (квадрат со стрелкой)', 'Выберите «На экран „Домой“»', 'Откройте значок — сайт откроется как приложение, без адресной строки']
   },
   en: {
     tab_renders: 'Renders', tab_walk: '3D walk', tab_drawings: 'Drawings',
-    f_views: 'renders', f_sheets: 'drawing sheets',
-    scroll: 'Scroll', in3d: 'Stand here in 3D', zoom: 'Full screen',
+    f_views: 'renders', f_sheets: 'drawing sheets', m2: 'm²',
+    in3d: 'Stand here in 3D', open: 'Open full screen',
+    close: 'Close', prev: 'Previous', next: 'Next', zin: 'Zoom in', zout: 'Zoom out',
     load_h: '3D <i>walk</i>', loading: 'Loading model', mb: 'MB',
     m_walk: 'Walk', m_over: 'Top view', auto: 'Presence lighting', points: 'Views', start: 'Entrance',
     help_h: 'How to <i>walk</i>', help_ok: 'Got it',
@@ -33,43 +41,60 @@ const T = {
     noWebgl: 'This browser cannot show 3D (no WebGL). Renders and drawings are in the other tabs.', fail: 'The model did not load. Please reload the page.',
     d_kick: 'Working documentation', d_h: 'Working <i>drawings</i>',
     sheets_sub: (n, d) => `A set of ${n} A3 sheets, revision ${d}. Tap a sheet to open it full screen and zoom.`,
-    sheetOf: (i, n) => `Sheet ${i} / ${n}`, pdf: 'Download PDF', foot: d => `revision ${d}`
+    sheetOf: (i, n) => `Sheet ${i} / ${n}`, pdf: 'Download PDF', foot: d => `revision ${d}`, gfoot: n => `${n} renders`,
+    install: 'Install app', fs: 'Full screen', fsx: 'Exit full screen',
+    ios_h: 'As an <i>app</i>', ok: 'Got it',
+    ios: ['Tap Share in Safari (the square with an arrow)', 'Choose “Add to Home Screen”', 'Open the icon — the site opens as an app, without the address bar']
   }
 };
+const LANGS = ['ru', 'en'];
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { } } };
 let lang = store.get('mdr-lang') || 'ru';
-let site = null, web = null, walk = null, tab = 'renders', cur = 0, pendingView = null, started3d = false;
-const t = k => { const P = site && site.project && site.project[lang]; return P && P[k] !== undefined ? P[k] : T[lang][k]; };   // тексты объекта — site.json → project
+let site = null, web = null, walk = null, tab = 'renders', pendingView = null, started3d = false;
+const tl = (L, k) => { const P = site && site.project && site.project[L]; return P && P[k] !== undefined ? P[k] : T[L][k]; };   // тексты объекта — site.json → project
+const t = k => tl(lang, k);
 const pad = n => String(n).padStart(2, '0');
 const isTouch = matchMedia('(pointer: coarse)').matches;
 if (isTouch) document.documentElement.classList.add('touch');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+// надпись на двух языках в одной ячейке: видна одна, место — по более длинной
+function dual(host, ru, en, html) {
+  const d = el('span', 'dual');
+  for (const [L, s] of [['ru', ru], ['en', en]]) {
+    const x = el('span'); x.dataset.l = L; x.lang = L;
+    if (html) x.innerHTML = s ?? ''; else x.textContent = s ?? '';
+    d.append(x);
+  }
+  host.textContent = ''; host.append(d);
+  return d;
+}
+const fmtA = (a, L) => L === 'en' ? String(a).replace(',', '.') : String(a).replace('.', ',');
 const ICON = {
-  cube: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/><path d="M4 7.4l8 4.6 8-4.6M12 12v9.2"/></svg>',
   zoom: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
   dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg>'
 };
-function btn(cls, icon, text, small) {
-  const b = el('button', cls); b.type = 'button';
-  b.innerHTML = ICON[icon] || ''; b.append(el('span', '', text));
-  if (small) b.append(el('small', '', small));
-  return b;
-}
 
 // ------------------------------------------------------------ язык
 function applyLang() {
   document.documentElement.lang = lang;
-  document.title = `${t('title') || ''} — TECH-OM HH DESIGN`;
+  document.title = `${t('title') || document.title.split(' — ')[0]} — TECH-OM HH DESIGN`;
   for (const b of document.querySelectorAll('.lang button')) b.classList.toggle('on', b.dataset.lang === lang);
   for (const e of document.querySelectorAll('[data-t]')) {
-    const v = t(e.dataset.t);
-    if (typeof v !== 'string') continue;
-    if (e.dataset.html) e.innerHTML = v; else e.textContent = v;
+    const ru = tl('ru', e.dataset.t), en = tl('en', e.dataset.t);
+    if (typeof ru !== 'string' || typeof en !== 'string') continue;
+    if (e.dataset.done === ru + '|' + en) continue;
+    dual(e, ru, en, e.dataset.html); e.dataset.done = ru + '|' + en;
   }
   const hl = $('help-list'); hl.textContent = '';
   for (const s of t('help')) hl.append(el('li', '', s));
-  if (site) { renderReel(); renderSheets(); renderChips(); }
+  const al = $('apphint-list'); al.textContent = '';
+  for (const s of t('ios')) al.append(el('li', '', s));
+  for (const [id, k] of [['lb-x', 'close'], ['lb-prev', 'prev'], ['lb-next', 'next'], ['lb-in', 'zin'], ['lb-out', 'zout'], ['install', 'install']]) $(id).setAttribute('aria-label', t(k));
+  fsLabel();
+  if (site) { buildGallery(); buildSheets(); renderChips(); }
+  if (lb.open) LI.alt = altLB();
   if (walk) { walk.setLabels(lang); showRoom(walk.room); }
   store.set('mdr-lang', lang);
   requestAnimationFrame(movePill);
@@ -87,6 +112,8 @@ function movePill() {
 function setTab(name, fromHash) {
   if (!TABS.includes(name)) name = 'renders';
   const changed = name !== tab;
+  if (lb.open) closeLB(changed);                // нажали вкладку при открытом просмотре — назад к галерее
+  if (!changed && !fromHash) return;
   tab = name;
   document.body.dataset.tab = name;
   for (const n of TABS) {
@@ -98,108 +125,57 @@ function setTab(name, fromHash) {
   movePill();
   if (!fromHash && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   if (name === 'walk') start3d();
-  if (name === 'renders') $('reel').focus({ preventScroll: true });
 }
-for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab));
+for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
+  if (lb.open && b.dataset.tab === tab) return userClose();
+  setTab(b.dataset.tab);
+});
 addEventListener('hashchange', () => setTab(location.hash.slice(1), true));
 addEventListener('resize', movePill);
+document.fonts && document.fonts.ready.then(movePill);
 
-// ------------------------------------------------------------ визуализации: по одной на экран
-const reel = $('reel');
-reel.tabIndex = -1;
-let io = null;
+// ------------------------------------------------------------ визуализации: галерея крупных карточек
 function area(num) { const r = web && web.rooms.find(r => r.num === num); return r ? r.area : ''; }
-let slides = null;          // DOM слайдов строится один раз; смена языка меняет только надписи (картинки и места не двигаются)
-function renderReel() {
-  if (slides) return textReel();
-  slides = [];
-  reel.textContent = ''; $('rail').textContent = '';
-  io = new IntersectionObserver(es => {
-    for (const e of es) if (e.isIntersecting) setCur(+e.target.dataset.i);
-  }, { root: reel, threshold: 0.55 });
+// «Холл · 99,18 м²» — у вида в помещении с другим названием (кухня, лаунж) площадь подписана помещением
+function roomLine(v, L) {
+  const r = web && web.rooms.find(r => r.num === v.room); if (!r) return '';
+  const rn = L === 'en' ? r.en : r.name, vn = L === 'en' ? v.en : v.ru, m2 = L === 'en' ? 'm²' : 'м²';
+  return `${vn.toLowerCase().includes(rn.toLowerCase()) ? '' : rn + ' · '}${fmtA(r.area, L)} ${m2}`;
+}
+let cards = null;
+function buildGallery() {
+  if (cards || !site) return;
+  cards = [];
   const V = site.views, n = V.length;
   const rented = web ? web.rooms.filter(r => r.rented) : [];
   const sum = rented.reduce((a, r) => a + parseFloat(String(r.area).replace(',', '.')), 0);
+  // факты под заголовком
+  const F = $('gfacts'); F.textContent = '';
+  const fr = tl('ru', 'facts') || [], fe = tl('en', 'facts') || [];
+  const facts = fr.map((f, k) => [f.v === 'area' ? (sum ? sum.toFixed(0) : '—') : String(f.v), f.label, (fe[k] || f).label]);
+  facts.push([String(n), T.ru.f_views, T.en.f_views], [String(site.sheets.length), T.ru.f_sheets, T.en.f_sheets]);
+  for (const [v, ru, en] of facts) { const d = el('div'), s = el('span'); dual(s, ru, en); d.append(el('b', '', v), s); F.append(d); }
+  dual($('gfoot'), T.ru.gfoot(n), T.en.gfoot(n));
+  // карточки
+  const g = $('ggrid'); g.textContent = '';
   V.forEach((v, i) => {
-    const S = { v };
-    const s = el('article', 'slide' + (i === 0 ? ' hero' : '')); s.dataset.i = i;
-    const bg = el('img', 'bg'); bg.src = v.thumb; bg.alt = ''; bg.loading = 'lazy'; bg.decoding = 'async';
-    const ph = el('div', 'ph');
-    const img = S.img = el('img'); img.src = v.file; img.width = v.w; img.height = v.h; img.decoding = 'async';
-    if (i < 2) img.fetchPriority = i ? 'auto' : 'high'; else img.loading = 'lazy';
-    ph.append(img);
-    ph.addEventListener('click', () => openLB('views', i));
-    const cap = el('div', 'cap');
-    S.kick = el('div', 'kick');
-    if (i === 0) {
-      S.h = el('h1'); S.p = el('p', 'lead');
-      const facts = el('div', 'facts');
-      const F = (t('facts') || []).map(f => f.v === 'area' ? (sum ? sum.toFixed(0) : '—') : String(f.v));
-      S.facts = [];
-      for (const b of [...F, String(n), String(site.sheets.length)]) {
-        const d = el('div'), lab = el('span'); d.append(el('b', '', b), lab); facts.append(d); S.facts.push(lab);
-      }
-      cap.append(S.kick, S.h, S.p, facts);
-      const hint = el('div', 'scrollhint'); S.hint = el('span'); hint.append(S.hint, el('i'));
-      s.append(bg, ph, cap, hint);
-    } else {
-      S.h = el('h2'); S.p = el('p', 'lead');
-      const acts = el('div', 'acts');
-      if (web && web.views[v.key]) { S.b3d = btn('btn solid', 'cube', ''); S.b3d.addEventListener('click', () => open3d(v.key)); acts.append(S.b3d); }
-      S.bz = btn('btn', 'zoom', ''); S.bz.addEventListener('click', () => openLB('views', i)); acts.append(S.bz);
-      cap.append(S.kick, S.h, S.p, acts);
-      s.append(bg, ph, cap);
-    }
-    reel.append(s);
-    io.observe(s);
-    const r = el('button'); r.type = 'button'; S.rail = el('span'); S.railBtn = r;
-    r.append(S.rail, el('i'));
-    r.addEventListener('click', () => go(i));
-    $('rail').append(r);
-    slides.push(S);
-  });
-  $('cnt-n').textContent = pad(n);
-  textReel();
-  setCur(0);
-}
-function textReel() {
-  const n = site.views.length, m2 = lang === 'en' ? 'm²' : 'м²';
-  const setT = (e, s) => { if (e) e.querySelector('span') ? e.querySelector('span').textContent = s : e.textContent = s; };
-  slides.forEach((S, i) => {
-    const v = S.v, name = lang === 'en' ? v.en : v.ru, ar = area(v.room);
-    S.img.alt = name;
-    if (i === 0) {
-      S.kick.textContent = t('hero_kick');
-      S.h.innerHTML = t('hero_h');
-      S.p.textContent = t('hero_p');
-      const L = [...(t('facts') || []).map(f => f.label), t('f_views'), t('f_sheets')];
-      S.facts.forEach((e, k) => { e.textContent = L[k] || ''; });
-      S.hint.textContent = t('scroll');
-      S.rail.textContent = t('title');
-    } else {
-      S.kick.textContent = `${pad(i + 1)} / ${pad(n)} · ${name}${ar ? ` · ${ar} ${m2}` : ''}`;
-      S.h.textContent = name;
-      S.p.textContent = (lang === 'en' ? v.d_en : v.d_ru) || '';
-      setT(S.b3d, t('in3d'));
-      setT(S.bz, t('zoom'));
-      S.rail.textContent = name;
-    }
-    S.railBtn.setAttribute('aria-label', S.rail.textContent);
+    const b = el('button', 'card'); b.type = 'button';
+    const ph = el('div', 'ph'); ph.style.aspectRatio = `${v.w} / ${v.h}`;
+    const img = el('img'); img.src = v.file; img.width = v.w; img.height = v.h; img.alt = ''; img.decoding = 'async';
+    if (i < 3) img.fetchPriority = i ? 'auto' : 'high'; else img.loading = 'lazy';
+    const zm = el('span', 'zm'); zm.innerHTML = ICON.zoom;
+    ph.append(img, zm);
+    const row = el('div', 'row'), ar = el('span', 'ar');
+    dual(ar, roomLine(v, 'ru'), roomLine(v, 'en'));
+    row.append(el('span', 'num', `${pad(i + 1)} / ${pad(n)}`), ar);
+    const name = el('span', 'name'); dual(name, v.ru, v.en);
+    b.append(ph, row, name);
+    b.addEventListener('click', () => openLB('views', i));
+    g.append(b);
+    cards.push({ b, ph, img });
   });
 }
-function setCur(i) {
-  cur = i;
-  [...reel.children].forEach((s, k) => s.classList.toggle('on', k === i));
-  [...$('rail').children].forEach((b, k) => b.classList.toggle('on', k === i));
-  $('cnt-i').textContent = pad(i + 1);
-  $('cnt-p').style.setProperty('--p', (i + 1) / site.views.length);
-}
-function go(i) {
-  const n = site.views.length;
-  i = Math.max(0, Math.min(n - 1, i));
-  reel.children[i]?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-}
-function open3d(key) { pendingView = key; setTab('walk'); if (walk) { walk.goView(key); pendingView = null; } }
+function open3d(key) { pendingView = key; if (lb.open) closeLB(true); setTab('walk'); if (walk) { walk.goView(key); pendingView = null; } }
 
 // ------------------------------------------------------------ 3D-прогулка
 const stage = $('stage');
@@ -209,7 +185,7 @@ function showRoom(r) {
   const c = $('room');
   if (!r || !walk || walk.mode !== 'walk') { c.hidden = true; return; }
   c.hidden = false; c.textContent = lang === 'en' ? r.en : r.name;
-  c.append(el('span', '', `${r.area} m²`));
+  c.append(el('span', '', `${fmtA(r.area, lang)} ${t('m2')}`));
   c.classList.toggle('on', r.target === 1);
 }
 function renderChips() {
@@ -233,9 +209,8 @@ $('auto').addEventListener('change', e => walk && walk.setAuto(e.target.checked)
 $('expand').addEventListener('click', async () => {
   const on = !stage.classList.contains('max');
   stage.classList.toggle('max', on);
-  try { if (on && stage.requestFullscreen) await stage.requestFullscreen(); else if (!on && document.fullscreenElement) await document.exitFullscreen(); } catch { }
+  try { if (on && stage.requestFullscreen) await stage.requestFullscreen(); else if (!on && document.fullscreenElement === stage) await document.exitFullscreen(); } catch { }
 });
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) stage.classList.remove('max'); });
 
 async function fetchJSON(url, onBytes) {
   const r = await fetch(url);
@@ -254,6 +229,7 @@ async function start3d() {
   if (!hasWebGL()) { $('loadtxt').textContent = t('noWebgl'); $('loadbar').parentElement.hidden = true; return; }
   try {
     const EST = 7.4e6;
+    $('loadtxt').textContent = t('loading') + '…';
     const model = await fetchJSON('model.json?v=' + VER, (got, total) => {
       $('loadbar').style.width = Math.min(100, got / (total || EST) * 100) + '%';
       $('loadtxt').textContent = `${t('loading')} · ${(got / 1e6).toFixed(1)} ${t('mb')}`;
@@ -280,113 +256,236 @@ async function start3d() {
 }
 
 // ------------------------------------------------------------ чертежи
-function sheetTitle(s) {
-  if (lang === 'en') return `${s.kind_en} ${s.code.replace((site.code || '') + '-', '')}`;
+function sheetTitle(s, L) {
+  if (L === 'en') return `${s.kind_en} ${s.code.replace((site.code || '') + '-', '')}`;
   return s.kind === 'P' ? s.name : s.title.replace(/^[A-Z]-\d\d\. /, '');
 }
 let sheetEls = null;
-function renderSheets() {
+function buildSheets() {
+  if (sheetEls || !site) return;
   const n = site.sheets.length, d = site.sheets[0]?.date || '';
-  $('sheets-sub').textContent = t('sheets_sub')(n, d);
-  $('foot-date').textContent = `${t('title') || ''} · ${t('foot')(d)}`;
-  $('d-kick') && ($('d-kick').textContent = `${t('d_kick')} · ${site.code || ''}`);
+  dual($('sheets-sub'), T.ru.sheets_sub(n, d), T.en.sheets_sub(n, d));
+  dual($('foot-date'), `${tl('ru', 'title') || ''} · ${T.ru.foot(d)}`, `${tl('en', 'title') || ''} · ${T.en.foot(d)}`);
+  dual($('d-kick'), `${T.ru.d_kick} · ${site.code || ''}`, `${T.en.d_kick} · ${site.code || ''}`);
   const pdf = $('pdf');
-  if (site.pdf && site.pdf.file) { pdf.href = site.pdf.file; pdf.innerHTML = ICON.dl; pdf.append(el('span', '', t('pdf')), el('small', '', `${site.pdf.mb} ${t('mb')}`)); }
-  else pdf.hidden = true;
-  if (!sheetEls) {
-    sheetEls = [];
-    const lead = $('sgrid-lead'), g = $('sgrid'); lead.textContent = ''; g.textContent = '';
-    site.sheets.forEach((s, i) => {
-      const b = el('button', 'sheet'); b.type = 'button';
-      const paper = el('div', 'paper');
-      const img = el('img'); img.src = s.thumb; img.alt = s.code; img.loading = 'lazy'; img.decoding = 'async'; img.width = 640; img.height = 452;
-      paper.append(img);
-      const meta = el('span', 'meta'), ti = el('span', 't');
-      const row = el('div', 'row'); row.append(el('span', 'code', s.code), meta);
-      b.append(paper, row, ti);
-      b.addEventListener('click', () => openLB('sheets', i));
-      (s.kind === 'P' ? lead : g).append(b);
-      sheetEls.push({ s, meta, ti });
-    });
-  }
-  for (const E of sheetEls) { E.meta.textContent = `${t('sheetOf')(E.s.n, n)} · ${E.s.scale}`; E.ti.textContent = sheetTitle(E.s); }
+  if (site.pdf && site.pdf.file) {
+    pdf.href = site.pdf.file; pdf.innerHTML = ICON.dl;
+    const s = el('span'); dual(s, T.ru.pdf, T.en.pdf);
+    const m = el('small'); dual(m, `${site.pdf.mb} ${T.ru.mb}`, `${site.pdf.mb} ${T.en.mb}`);
+    pdf.append(s, m);
+  } else pdf.hidden = true;
+  sheetEls = [];
+  const lead = $('sgrid-lead'), g = $('sgrid'); lead.textContent = ''; g.textContent = '';
+  site.sheets.forEach((s, i) => {
+    const b = el('button', 'sheet'); b.type = 'button';
+    const paper = el('div', 'paper');
+    const img = el('img'); img.src = s.thumb; img.alt = s.code; img.loading = 'lazy'; img.decoding = 'async'; img.width = 640; img.height = 452;
+    paper.append(img);
+    const meta = el('span', 'meta'), ti = el('span', 't');
+    dual(meta, `${T.ru.sheetOf(s.n, n)} · ${s.scale}`, `${T.en.sheetOf(s.n, n)} · ${s.scale}`);
+    dual(ti, sheetTitle(s, 'ru'), sheetTitle(s, 'en'));
+    const row = el('div', 'row'); row.append(el('span', 'code', s.code), meta);
+    b.append(paper, row, ti);
+    b.addEventListener('click', () => openLB('sheets', i));
+    (s.kind === 'P' ? lead : g).append(b);
+    sheetEls.push({ b, img });
+  });
 }
 
-// ------------------------------------------------------------ просмотр с увеличением (колесо, щипок, перетаскивание)
-const lb = { set: null, i: 0, s: 1, x: 0, y: 0, fit: 1, ptr: new Map(), last: null };
-const LV = $('lb-view'), LI = $('lb-img');
-function openLB(set, i) { lb.set = set; lb.i = i; $('lb').hidden = false; showLB(); $('lb-x').focus(); }
-function closeLB() { $('lb').hidden = true; LI.removeAttribute('src'); if (tab === 'renders') reel.focus({ preventScroll: true }); }
-function itemLB() { return site[lb.set][lb.i]; }
-function showLB() {
-  const it = itemLB(), list = site[lb.set];
-  const cap = $('lb-cap'); cap.textContent = '';
-  if (lb.set === 'sheets') {
-    cap.append(document.createTextNode(`${it.code} — ${sheetTitle(it)}`));
-    cap.append(el('small', '', `${t('sheetOf')(it.n, list.length)} · ${it.scale} · ${it.date}`));
-  } else {
-    cap.append(document.createTextNode(lang === 'en' ? it.en : it.ru));
-    cap.append(el('small', '', `${pad(lb.i + 1)} / ${pad(list.length)}`));
+// ------------------------------------------------------------ просмотр во весь экран: раскрывается из карточки, назад — в неё
+// (колесо, щипок, двойной щелчок — увеличение; перетаскивание — сдвиг; свайп, стрелки и ‹ › — соседний вид)
+const lb = { open: false, set: 'views', i: 0, s: 1, x: 0, y: 0, fit: 1, ptr: new Map(), last: null, down: null, busy: 0, pushed: false };
+const LB = $('lb'), LV = $('lb-view'), LI = $('lb-img'), LBG = $('lb-blur');
+const DUR = reduce ? 0 : 580;
+const itemLB = () => site[lb.set][lb.i];
+const altLB = () => { const it = itemLB(); return lb.set === 'views' ? (lang === 'en' ? it.en : it.ru) : `${it.code} — ${sheetTitle(it, lang)}`; };
+const radius = set => set === 'views' ? 18 : 4;
+function thumbEl(set, i) { return set === 'views' ? cards && cards[i] && cards[i].ph : sheetEls && sheetEls[i] && sheetEls[i].img; }
+function firstSrc(set, it) { return set === 'views' ? it.file : it.thumb; }   // уже показанная картинка — без ожидания
+function fitState(it) {
+  const w = LV.clientWidth, h = LV.clientHeight;
+  const p = lb.set === 'sheets' ? { t: $('lb-top').offsetHeight, r: 14, b: 14, l: 14 } : { t: 0, r: 0, b: 0, l: 0 };
+  if (lb.set === 'views') {                                // телефон стоя: картинка выше подписи, если обе помещаются
+    const I = $('lb-info'), ih = I.offsetHeight - parseFloat(getComputedStyle(I).paddingTop) + 12;
+    if (h - ih - 64 >= w * it.h / it.w) { p.b = ih; p.t = 64; }
   }
-  LI.style.opacity = 0;
-  LI.onload = () => { fitLB(); LI.style.opacity = 1; };
-  LI.src = it.file;
-  LI.alt = it.code || it.ru;
+  const s = Math.min((w - p.l - p.r) / it.w, (h - p.t - p.b) / it.h);
+  return { s, x: p.l + (w - p.l - p.r - it.w * s) / 2, y: p.t + (h - p.t - p.b - it.h * s) / 2 };
 }
-function fitLB() {
-  const it = itemLB(), w = LV.clientWidth, h = LV.clientHeight;
-  lb.fit = Math.min(w / it.w, h / it.h);
-  lb.s = lb.fit; lb.x = (w - it.w * lb.s) / 2; lb.y = (h - it.h * lb.s) / 2;
+function rectState(it, e) {
+  const r = e.getBoundingClientRect(), v = LV.getBoundingClientRect(), s = r.width / it.w;
+  return { s, x: r.left - v.left, y: r.top - v.top + (r.height - it.h * s) / 2 };
+}
+function drawLB() {
+  LI.style.transform = `translate(${lb.x}px,${lb.y}px) scale(${lb.s})`;
+  LB.classList.toggle('zoomed', lb.s > lb.fit * 1.03);
+}
+function put(st, rad) { lb.s = st.s; lb.x = st.x; lb.y = st.y; LI.style.borderRadius = (rad || 0) / st.s + 'px'; drawLB(); }
+function animTo(st, rad, done) {
+  LI.classList.add('anim'); put(st, rad);
+  clearTimeout(lb.busy);
+  lb.busy = setTimeout(() => { LI.classList.remove('anim'); lb.busy = 0; done && done(); }, DUR + 30);
+}
+function fullSrc(it) {                                   // после превью — полный файл (листы 3400 px)
+  if (LI.getAttribute('src') === it.file) return;
+  const im = new Image(); im.src = it.file;
+  im.decode().then(() => { if (lb.open && itemLB() === it) LI.src = it.file; }, () => { });
+}
+function fillInfo() {
+  const it = itemLB(), n = site[lb.set].length;
+  LB.dataset.set = lb.set;
+  if (lb.set === 'views') {
+    const rl = L => { const x = roomLine(it, L); return `${pad(lb.i + 1)} / ${pad(n)}${x ? ' · ' + x : ''}`; };
+    dual($('lbi-kick'), rl('ru'), rl('en'));
+    dual($('lbi-h'), it.ru, it.en);
+    dual($('lbi-p'), it.d_ru || '', it.d_en || '');
+    $('lbi-3d').hidden = !(web && web.views[it.key]);
+    LBG.src = it.thumb;
+  } else {
+    const cap = $('lb-cap'); cap.textContent = '';
+    const a = el('span'), b = el('small');
+    dual(a, `${it.code} — ${sheetTitle(it, 'ru')}`, `${it.code} — ${sheetTitle(it, 'en')}`);
+    dual(b, `${T.ru.sheetOf(it.n, n)} · ${it.scale} · ${it.date}`, `${T.en.sheetOf(it.n, n)} · ${it.scale} · ${it.date}`);
+    cap.append(a, b);
+  }
+  LI.alt = altLB();
+}
+function openLB(set, i) {
+  if (lb.open || !site) return;
+  Object.assign(lb, { open: true, set, i });
+  const it = itemLB(), te = thumbEl(set, i);
+  LB.classList.remove('open', 'clean', 'zoomed');
+  LB.hidden = false;
+  fillInfo();
+  LI.classList.remove('anim'); LI.style.opacity = 1;
   LI.width = it.w; LI.height = it.h;
-  drawLB();
+  LI.src = firstSrc(set, it);
+  const f = fitState(it); lb.fit = f.s;
+  if (te && DUR) {
+    put(rectState(it, te), radius(set));
+    te.style.visibility = 'hidden';
+    void LI.offsetWidth;
+    requestAnimationFrame(() => { LB.classList.add('open'); animTo(f, 0, () => { te.style.visibility = ''; }); });
+  } else { put(f, 0); LB.classList.add('open'); }
+  fullSrc(it);
+  history.pushState({ lb: 1 }, ''); lb.pushed = true;      // «назад» на телефоне закрывает просмотр
+  $('lb-x').focus({ preventScroll: true });
 }
-function drawLB() { LI.style.transform = `translate(${lb.x}px,${lb.y}px) scale(${lb.s})`; }
+function closeLB(instant) {
+  if (!lb.open) return;
+  lb.open = false; lb.pushed = false;
+  const it = itemLB(), te = thumbEl(lb.set, lb.i), was = document.activeElement;
+  LB.classList.remove('open', 'clean', 'zoomed');
+  const end = () => { LB.hidden = true; LI.removeAttribute('src'); LBG.removeAttribute('src'); if (te) te.style.visibility = ''; };
+  if (!instant && te && DUR && !$('tab-' + (lb.set === 'views' ? 'renders' : 'drawings')).hidden) {
+    te.scrollIntoView({ block: 'nearest' });
+    te.style.visibility = 'hidden';
+    animTo(rectState(it, te), radius(lb.set), end);
+    const card = lb.set === 'views' ? cards[lb.i].b : sheetEls[lb.i].b;
+    if (was && LB.contains(was)) card.focus({ preventScroll: true });
+  } else end();
+}
+function userClose() { if (lb.pushed && history.state && history.state.lb) history.back(); else closeLB(false); }
+addEventListener('popstate', () => { if (lb.open && !(history.state && history.state.lb)) closeLB(false); });
+function stepLB(d) {
+  const n = site[lb.set].length; if (n < 2 || !lb.open) return;
+  const old = thumbEl(lb.set, lb.i); if (old) old.style.visibility = '';
+  lb.i = (lb.i + d + n) % n;
+  const it = itemLB();
+  fillInfo();
+  LI.classList.add('anim'); LI.style.opacity = 0; lb.x -= d * 80; drawLB();          // уходит в сторону свайпа
+  clearTimeout(lb.busy);
+  lb.busy = setTimeout(() => {
+    LI.classList.remove('anim');
+    LI.width = it.w; LI.height = it.h;
+    const f = fitState(it); lb.fit = f.s;
+    put({ s: f.s, x: f.x + d * 80, y: f.y }, 0);
+    LI.src = firstSrc(lb.set, it);
+    const show = () => { if (itemLB() !== it) return; void LI.offsetWidth; LI.classList.add('anim'); LI.style.opacity = 1; put(f, 0); lb.busy = setTimeout(() => { LI.classList.remove('anim'); lb.busy = 0; }, DUR); fullSrc(it); };
+    LI.decode().then(show, show);
+  }, reduce ? 0 : 200);
+}
 function zoomLB(k, cx, cy) {
+  if (lb.busy) return;
   const r = LV.getBoundingClientRect();
   cx = cx == null ? r.width / 2 : cx - r.left; cy = cy == null ? r.height / 2 : cy - r.top;
   const s = Math.max(lb.fit, Math.min(lb.fit * 8, lb.s * k)), f = s / lb.s;
   lb.x = cx - (cx - lb.x) * f; lb.y = cy - (cy - lb.y) * f; lb.s = s;
+  if (s <= lb.fit * 1.001) { const F = fitState(itemLB()); lb.x = F.x; lb.y = F.y; }
   drawLB();
 }
-function stepLB(d) { const n = site[lb.set].length; lb.i = (lb.i + d + n) % n; showLB(); }
-$('lb-x').addEventListener('click', closeLB);
+$('lb-x').addEventListener('click', userClose);
 $('lb-in').addEventListener('click', () => zoomLB(1.6));
 $('lb-out').addEventListener('click', () => zoomLB(1 / 1.6));
 $('lb-prev').addEventListener('click', () => stepLB(-1));
 $('lb-next').addEventListener('click', () => stepLB(1));
+$('lbi-3d').addEventListener('click', () => open3d(itemLB().key));
 LV.addEventListener('wheel', e => { e.preventDefault(); zoomLB(Math.exp(-e.deltaY * 0.0018), e.clientX, e.clientY); }, { passive: false });
-LV.addEventListener('dblclick', e => { if (e.target.closest('button')) return; lb.s > lb.fit * 1.05 ? fitLB() : zoomLB(3, e.clientX, e.clientY); });
-LV.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; LV.setPointerCapture(e.pointerId); lb.ptr.set(e.pointerId, [e.clientX, e.clientY]); lb.last = null; });
+LV.addEventListener('dblclick', e => { lb.s > lb.fit * 1.05 ? animTo(fitState(itemLB()), 0) : zoomLB(3, e.clientX, e.clientY); });
+LV.addEventListener('pointerdown', e => {
+  if (lb.busy) return;
+  try { LV.setPointerCapture(e.pointerId); } catch { } lb.ptr.set(e.pointerId, [e.clientX, e.clientY]); lb.last = null;
+  lb.down = lb.ptr.size === 1 ? { x: e.clientX, y: e.clientY, moved: false, fit: lb.s <= lb.fit * 1.03 } : null;
+});
 LV.addEventListener('pointermove', e => {
   if (!lb.ptr.has(e.pointerId)) return;
   const prev = lb.ptr.get(e.pointerId);
   lb.ptr.set(e.pointerId, [e.clientX, e.clientY]);
-  if (lb.ptr.size === 1) { lb.x += e.clientX - prev[0]; lb.y += e.clientY - prev[1]; drawLB(); }
-  else if (lb.ptr.size === 2) {
+  if (lb.ptr.size === 1) {
+    if (lb.down && Math.hypot(e.clientX - lb.down.x, e.clientY - lb.down.y) > 8) lb.down.moved = true;
+    lb.x += e.clientX - prev[0];
+    if (!(lb.down && lb.down.fit)) lb.y += e.clientY - prev[1];     // целиком — только в сторону (свайп)
+    drawLB();
+  } else if (lb.ptr.size === 2) {
+    if (lb.down) lb.down = null;
     const [a, b] = [...lb.ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
     if (lb.last) zoomLB(d / lb.last, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
     lb.last = d;
   }
 });
-const lbUp = e => { lb.ptr.delete(e.pointerId); if (lb.ptr.size < 2) lb.last = null; };
+const lbUp = e => {
+  if (!lb.ptr.has(e.pointerId)) return;
+  lb.ptr.delete(e.pointerId); if (lb.ptr.size < 2) lb.last = null;
+  const D = lb.down; lb.down = null;
+  if (!D || lb.ptr.size) return;
+  const dx = e.clientX - D.x, dy = e.clientY - D.y;
+  if (!D.moved) { if (e.type === 'pointerup') LB.classList.toggle('clean'); return; }   // касание — спрятать или показать кнопки
+  if (D.fit) { if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) stepLB(dx < 0 ? 1 : -1); else animTo(fitState(itemLB()), 0); }
+};
 LV.addEventListener('pointerup', lbUp); LV.addEventListener('pointercancel', lbUp);
-new ResizeObserver(() => { if (!$('lb').hidden && LI.complete) fitLB(); }).observe(LV);
+new ResizeObserver(() => { if (lb.open && !lb.busy) { const f = fitState(itemLB()); lb.fit = f.s; put(f, 0); } }).observe(LV);
 
 document.addEventListener('keydown', e => {
-  if (!$('lb').hidden) {
-    if (e.key === 'Escape') closeLB();
-    else if (e.key === 'ArrowLeft') stepLB(-1);
-    else if (e.key === 'ArrowRight') stepLB(1);
-    else if (e.key === '+' || e.key === '=') zoomLB(1.6);
-    else if (e.key === '-') zoomLB(1 / 1.6);
-    return;
-  }
-  if (tab !== 'renders' || !site || e.target.closest('input')) return;
-  if (['ArrowDown', 'PageDown', ' ', 'ArrowRight'].includes(e.key)) { e.preventDefault(); go(cur + 1); }
-  else if (['ArrowUp', 'PageUp', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
-  else if (e.key === 'Home') { e.preventDefault(); go(0); }
-  else if (e.key === 'End') { e.preventDefault(); go(site.views.length - 1); }
+  if (!$('apphint').hidden && e.key === 'Escape') return hideHint();
+  if (!lb.open) return;
+  if (e.key === 'Escape') userClose();
+  else if (e.key === 'ArrowLeft') stepLB(-1);
+  else if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); stepLB(1); }
+  else if (e.key === '+' || e.key === '=') zoomLB(1.6);
+  else if (e.key === '-') zoomLB(1 / 1.6);
 });
+
+// ------------------------------------------------------------ как приложение: установка, полный экран
+const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+if (standalone) document.documentElement.classList.add('app');
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installEv = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('install').hidden = false; });
+addEventListener('appinstalled', () => { installEv = null; $('install').hidden = true; });
+if (isIOS && !standalone) $('install').hidden = false;
+function hideHint() { $('apphint').hidden = true; $('scrim').hidden = true; }
+$('install').addEventListener('click', async () => {
+  if (installEv) { installEv.prompt(); try { await installEv.userChoice; } catch { } installEv = null; $('install').hidden = true; }
+  else { $('apphint').hidden = false; $('scrim').hidden = false; $('apphint-ok').focus(); }
+});
+$('apphint-ok').addEventListener('click', hideHint);
+$('scrim').addEventListener('click', hideHint);
+const fsBtn = $('fs');
+fsBtn.hidden = !(document.fullscreenEnabled && !standalone && !isIOS);
+function fsLabel() { const on = document.fullscreenElement === document.documentElement; fsBtn.classList.toggle('on', on); fsBtn.setAttribute('aria-label', t(on ? 'fsx' : 'fs')); fsBtn.title = t(on ? 'fsx' : 'fs'); }
+fsBtn.addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen().catch(() => { }) : document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); });
+document.addEventListener('fullscreenchange', () => { fsLabel(); if (document.fullscreenElement !== stage) stage.classList.remove('max'); });
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => { });
 
 // ------------------------------------------------------------ старт: сразу визуализации
 applyLang();
