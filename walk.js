@@ -1,4 +1,4 @@
-// 3D-прогулка МЕДРУМ: модель из Blender (model.json, web.json — tools/blender/web_export.py), three.js r170.
+// 3D-прогулка по объекту: модель из Blender (model.json, web.json — tools/blender/web_export.py), three.js r170.
 // Двери открываются при подходе, свет в помещении включается при входе и гаснет при выходе;
 // выключатель у двери — нажать. Режимы: «Прогулка» (от первого лица) и «Сверху» (макет без потолка).
 import * as THREE from 'three';
@@ -86,8 +86,16 @@ export function createWalk(host, web, model, ui) {
 
   // ------------------------------------------------------------ геометрия
   const groups = {};
-  for (const g of ['arch', 'glass', 'door', 'ceil', 'furn', 'leaf', 'led']) { groups[g] = new THREE.Group(); scene.add(groups[g]); }
-  const leafGroups = new Map(), floorMeshes = [], solidMeshes = [], ledByRoom = new Map();
+  for (const g of ['arch', 'glass', 'door', 'ceil', 'furn', 'leaf', 'led', 'bled']) { groups[g] = new THREE.Group(); scene.add(groups[g]); }
+  const leafGroups = new Map(), floorMeshes = [], solidMeshes = [], ledByRoom = new Map(), booths = new Map();
+  const RED = new THREE.Color(0.85, 0.07, 0.05), GREEN = new THREE.Color(0.08, 0.78, 0.32), busy0 = web.booths_busy || [];
+  const glowTex = (() => {                         // мягкое свечение: ярко у источника (u = 0), к краю гаснет
+    const c = document.createElement('canvas'); c.width = 256; c.height = 4;
+    const g = c.getContext('2d'), im = g.createImageData(256, 4);
+    for (let x = 0; x < 256; x++) { const a = Math.round(255 * Math.pow(1 - x / 255, 2.4)); for (let y = 0; y < 4; y++) { const o = (y * 256 + x) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = a; im.data[o + 3] = 255; } }
+    g.putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return t;
+  })();
   for (const r of model.meshes) {
     const n = r.p.length / 3;
     const P = new Float32Array(r.p.length), N = new Float32Array(r.q.length);
@@ -116,7 +124,17 @@ export function createWalk(host, web, model, ui) {
       mat = mat.clone();
       ledByRoom.set(room, mat);
     }
+    let bi = 0;
+    if (r.g === 'bled') {                          // подсветка двери Zoom-кабинки: красная — занята, зелёная — свободна
+      bi = +r.n.split('|')[1];
+      const busy = busy0.includes(bi);
+      mat = new THREE.MeshBasicMaterial({ color: (busy ? RED : GREEN).clone(), alphaMap: glowTex, transparent: true, opacity: 0.95,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      if (r.u) { const uv = new Float32Array(r.u.length); for (let i = 0; i < uv.length; i++) uv[i] = r.u[i] / 1000; geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }
+      booths.set(bi, { i: bi, mat, busy });
+    } else { const bm = /^Zoom-\S+ (\d+)/.exec(r.n || ''); if (bm) bi = +bm[1]; }
     const mesh = new THREE.Mesh(geo, mat);
+    if (bi) mesh.userData.booth = bi;
     if (rec.t > 0) mesh.renderOrder = 2;
     if (r.g === 'leaf') {
       let lg = leafGroups.get(r.n);
@@ -282,14 +300,16 @@ export function createWalk(host, web, model, ui) {
     updateRoom(true);
   }
   function goStart() {   // вход из лифтового холла в холл
-    const D = [...doors.values()].find(d => d.rooms.includes(6) && d.rooms.includes(11));
+    const S = ui.start || {}, [ra, rb] = S.rooms || [];       // вход: дверь между помещениями ra (куда) и rb (откуда) — site.json → start
+    const D = ra && [...doors.values()].find(d => d.rooms.includes(ra) && d.rooms.includes(rb));
+    const first = web.views[S.view] || Object.values(web.views)[0];
     if (D) {
       const alongX = Math.abs(D.box[2] - D.box[0]) > Math.abs(D.box[3] - D.box[1]);
       let n = alongX ? [0, 1] : [1, 0];
-      if (roomAt(D.c[0] + n[0] * 0.6, D.c[1] + n[1] * 0.6) !== rooms.get(6)) n = [-n[0], -n[1]];
-      const p = [D.c[0] + n[0] * 1.0, 0, D.c[1] + n[1] * 1.0], v = web.views.hall_lounge;   // от двери — вдоль прохода в холл
-      lookFrom(p, v ? [v.pos[0], 1.4, v.pos[2]] : [rooms.get(6).seed[0], 1.4, rooms.get(6).seed[1]]);
-    } else lookFrom(web.views.hall_left.pos, web.views.hall_left.look);
+      if (roomAt(D.c[0] + n[0] * 0.6, D.c[1] + n[1] * 0.6) !== rooms.get(ra)) n = [-n[0], -n[1]];
+      const p = [D.c[0] + n[0] * 1.0, 0, D.c[1] + n[1] * 1.0];   // от двери — внутрь помещения, взгляд на точку обзора
+      lookFrom(p, first ? [first.pos[0], 1.4, first.pos[2]] : [rooms.get(ra).seed[0], 1.4, rooms.get(ra).seed[1]]);
+    } else if (first) lookFrom(first.pos, first.look);
     placeCam();
     updateRoom(true);
   }
@@ -329,12 +349,19 @@ export function createWalk(host, web, model, ui) {
     const hits = ray.intersectObjects(pick, false);
     return hits.find(h => h.object.material.opacity === undefined || h.object.material.opacity > 0.3 || h.object.userData.door) || null;
   }
+  function toggleBooth(i) {                        // нажатие на кабинку — занять / освободить
+    const b = booths.get(i);
+    b.busy = !b.busy;
+    b.mat.color.copy(b.busy ? RED : GREEN);
+    if (ui.onBooth) ui.onBooth(i, b.busy);
+  }
   function tap(px, py) {
     const h = hitAt(px, py);
     if (!h) return;
     const o = h.object;
     if (o.userData.sw !== undefined) { toggleRoom(rooms.get(o.userData.sw)); return; }
     if (o.userData.door) { toggleDoor(o.userData.door); return; }
+    if (o.userData.booth && booths.has(o.userData.booth)) { toggleBooth(o.userData.booth); return; }
     if (floorMeshes.includes(o) || h.face && h.face.normal.y > 0.8 && h.point.y < 0.05) {
       if (st.mode === 'over') {
         const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
@@ -376,7 +403,7 @@ export function createWalk(host, web, model, ui) {
     hoverT = performance.now();
     const h = hitAt(e.clientX, e.clientY);
     const o = h && h.object;
-    cv.style.cursor = o && (o.userData.sw !== undefined || o.userData.door) ? 'pointer' : (st.mode === 'walk' ? 'grab' : 'default');
+    cv.style.cursor = o && (o.userData.sw !== undefined || o.userData.door || o.userData.booth) ? 'pointer' : (st.mode === 'walk' ? 'grab' : 'default');
   }
   const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
   host.addEventListener('keydown', e => {

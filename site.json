@@ -1,4 +1,49 @@
 {
+ "code": "MDR",
+ "project": {
+  "ru": {
+   "title": "Реконструкция медцентра",
+   "floor": "1-й этаж",
+   "hero_kick": "Проект интерьера · 1-й этаж",
+   "hero_h": "Реконструкция <i>медцентра</i>",
+   "hero_p": "Перепланировка офиса под клинику: кабинеты врачей, процедурная, лаунж со стальной стеной, кухня и Zoom-кабинки.",
+   "facts": [
+    {
+     "v": "area",
+     "label": "м² клиники"
+    },
+    {
+     "v": 5,
+     "label": "кабинетов"
+    }
+   ]
+  },
+  "en": {
+   "title": "Medical centre reconstruction",
+   "floor": "1st floor",
+   "hero_kick": "Interior project · 1st floor",
+   "hero_h": "Medical centre <i>reconstruction</i>",
+   "hero_p": "An office floor refitted into a clinic: doctors’ rooms, a treatment room, a lounge with a brushed-steel wall, a kitchen and Zoom booths.",
+   "facts": [
+    {
+     "v": "area",
+     "label": "m² clinic"
+    },
+    {
+     "v": 5,
+     "label": "medical rooms"
+    }
+   ]
+  }
+ },
+ "start": {
+  "rooms": [
+   6,
+   11
+  ],
+  "view": "hall_lounge",
+  "note": "вход в 3D — от двери лифтового холла (11) в холл (6), взгляд на точку hall_lounge"
+ },
  "sheets": [
   {
    "n": 1,
@@ -157,20 +202,14 @@
  ],
  "views": [
   {
-   "key": "hall_left",
-   "ru": "Холл — вид влево",
-   "en": "Hall — looking left",
-   "file": "views/hall_left.webp",
-   "thumb": "views/hall_left_t.webp",
-   "w": 1600,
-   "h": 1000
-  },
-  {
-   "key": "hall_right",
-   "ru": "Холл — вид вправо",
-   "en": "Hall — looking right",
-   "file": "views/hall_right.webp",
-   "thumb": "views/hall_right_t.webp",
+   "key": "lounge",
+   "ru": "Лаунж",
+   "en": "Lounge",
+   "d_ru": "Стена из шлифованной стали, модульный диван, кресла и оливы в белых кашпо",
+   "d_en": "Brushed-steel wall, modular sofa, armchairs and olive trees in white planters",
+   "room": 6,
+   "file": "views/lounge.webp",
+   "thumb": "views/lounge_t.webp",
    "w": 1600,
    "h": 1000
   },
@@ -178,17 +217,11 @@
    "key": "hall_lounge",
    "ru": "Холл и лаунж",
    "en": "Hall and lounge",
+   "d_ru": "Холл клиники: лаунж у стальной стены, кухня вдоль ядра, матовые перегородки в чёрных рамах",
+   "d_en": "Clinic hall: lounge by the steel wall, kitchen along the core, frosted partitions in black frames",
+   "room": 6,
    "file": "views/hall_lounge.webp",
    "thumb": "views/hall_lounge_t.webp",
-   "w": 1600,
-   "h": 1000
-  },
-  {
-   "key": "lounge",
-   "ru": "Лаунж",
-   "en": "Lounge",
-   "file": "views/lounge.webp",
-   "thumb": "views/lounge_t.webp",
    "w": 1600,
    "h": 1000
   },
@@ -196,26 +229,59 @@
    "key": "kitchen",
    "ru": "Кухня",
    "en": "Kitchen",
+   "d_ru": "Белые шкафы до потолка и стальная ниша с подсветкой",
+   "d_en": "Floor-to-ceiling white cabinets and a lit brushed-steel niche",
+   "room": 6,
    "file": "views/kitchen.webp",
    "thumb": "views/kitchen_t.webp",
    "w": 1600,
    "h": 1000
   },
   {
-   "key": "booths",
+   "key": "booths_lounge",
    "ru": "Zoom-кабинки",
    "en": "Zoom booths",
+   "d_ru": "Две одноместные кабинки для видеозвонков у фасада, рядом с лаунжем; отделка тёмно-серая",
+   "d_en": "Two single video-call booths by the façade, next to the lounge; dark grey finish",
+   "room": 6,
+   "file": "views/booths_lounge.webp",
+   "thumb": "views/booths_lounge_t.webp",
+   "w": 1600,
+   "h": 1000
+  },
+  {
+   "key": "booths",
+   "ru": "Zoom-кабинки вблизи",
+   "en": "Zoom booths close-up",
+   "d_ru": "Тёмная отделка, внутри войлок, столешница, пуф и свет; подсветка двери: красная — занята, зелёная — свободна",
+   "d_en": "Dark finish, felt lining, desk top, pouf and light; door light: red — occupied, green — free",
+   "room": 6,
    "file": "views/booths.webp",
    "thumb": "views/booths_t.webp",
    "w": 1600,
    "h": 1000
   },
   {
-   "key": "booths_lounge",
-   "ru": "Zoom-кабинки из лаунжа",
-   "en": "Zoom booths from the lounge",
-   "file": "views/booths_lounge.webp",
-   "thumb": "views/booths_lounge_t.webp",
+   "key": "hall_right",
+   "ru": "Холл — вид вправо",
+   "en": "Hall — looking right",
+   "d_ru": "Кухня и перегородка Физиотерапевта: матовое стекло, стеклянная дверь; фальшпол 600 × 600",
+   "d_en": "Kitchen and the physiotherapy partition: frosted glass, glass door; raised floor 600 × 600",
+   "room": 6,
+   "file": "views/hall_right.webp",
+   "thumb": "views/hall_right_t.webp",
+   "w": 1600,
+   "h": 1000
+  },
+  {
+   "key": "hall_left",
+   "ru": "Холл — вид влево",
+   "en": "Hall — looking left",
+   "d_ru": "Матовые стеклянные перегородки в чёрных рамах, слева — Zoom-кабинки",
+   "d_en": "Frosted glass partitions in black frames, Zoom booths on the left",
+   "room": 6,
+   "file": "views/hall_left.webp",
+   "thumb": "views/hall_left_t.webp",
    "w": 1600,
    "h": 1000
   },
@@ -223,6 +289,9 @@
    "key": "gyn",
    "ru": "Гинеколог",
    "en": "Gynecologist",
+   "d_ru": "Гинекологическое кресло за ширмой, рабочее место врача, кушетка и шкафы",
+   "d_en": "Gynecological chair behind a screen, doctor’s desk, couch and cabinets",
+   "room": 1,
    "file": "views/gyn.webp",
    "thumb": "views/gyn_t.webp",
    "w": 1600,
@@ -232,6 +301,9 @@
    "key": "physio",
    "ru": "Физиотерапевт",
    "en": "Physiotherapist",
+   "d_ru": "Три стола физиотерапии с ширмами и аппаратами, рабочее место врача",
+   "d_en": "Three physiotherapy tables with screens and devices, doctor’s desk",
+   "room": 2,
    "file": "views/physio.webp",
    "thumb": "views/physio_t.webp",
    "w": 1600,
@@ -241,6 +313,9 @@
    "key": "ter1",
    "ru": "Терапевт",
    "en": "Therapist",
+   "d_ru": "Рабочее место у окна, кушетка за ширмой, мойка и шкаф",
+   "d_en": "Desk by the window, couch behind a screen, sink and cabinet",
+   "room": 3,
    "file": "views/ter1.webp",
    "thumb": "views/ter1_t.webp",
    "w": 1600,
@@ -250,6 +325,9 @@
    "key": "ter2",
    "ru": "Терапевт 2",
    "en": "Therapist 2",
+   "d_ru": "Рабочее место, кушетка за ширмой, шкаф и мойка",
+   "d_en": "Desk, couch behind a screen, cabinet and sink",
+   "room": 5,
    "file": "views/ter2.webp",
    "thumb": "views/ter2_t.webp",
    "w": 1600,
@@ -259,6 +337,9 @@
    "key": "proc",
    "ru": "Процедурная",
    "en": "Treatment room",
+   "d_ru": "Кушетка, процедурные столики, шкафы; в окне — стальная связь здания",
+   "d_en": "Couch, treatment trolleys, cabinets; the building’s steel bracing in the window",
+   "room": 4,
    "file": "views/proc.webp",
    "thumb": "views/proc_t.webp",
    "w": 1600,
