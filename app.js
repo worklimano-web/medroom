@@ -1,8 +1,8 @@
 // Сайт объекта для подрядчика (TECH-OM HH DESIGN) — шаблон tools/site/template, данные объекта — site.json
 // (tools/site/build_site.py из <объект>/site/site.config.json).
 // Вкладки: визуализации (по одной на экран), 3D-прогулка (модель грузится при первом открытии), чертежи (листы и PDF).
-import { createWalk } from './walk.js?v=202612181539';
-const VER = '202612181539';                       // версия сборки: браузер не берёт старые файлы из кэша
+import { createWalk } from './walk.js?v=202612181607';
+const VER = '202612181607';                       // версия сборки: браузер не берёт старые файлы из кэша
 
 const T = {
   ru: {
