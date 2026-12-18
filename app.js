@@ -1,7 +1,8 @@
 // Сайт объекта для подрядчика (TECH-OM HH DESIGN) — шаблон tools/site/template, данные объекта — site.json
 // (tools/site/build_site.py из <объект>/site/site.config.json).
 // Вкладки: визуализации (по одной на экран), 3D-прогулка (модель грузится при первом открытии), чертежи (листы и PDF).
-import { createWalk } from './walk.js';
+import { createWalk } from './walk.js?v=202612181539';
+const VER = '202612181539';                       // версия сборки: браузер не берёт старые файлы из кэша
 
 const T = {
   ru: {
@@ -108,55 +109,83 @@ const reel = $('reel');
 reel.tabIndex = -1;
 let io = null;
 function area(num) { const r = web && web.rooms.find(r => r.num === num); return r ? r.area : ''; }
+let slides = null;          // DOM слайдов строится один раз; смена языка меняет только надписи (картинки и места не двигаются)
 function renderReel() {
-  const keep = cur;
+  if (slides) return textReel();
+  slides = [];
   reel.textContent = ''; $('rail').textContent = '';
-  if (io) io.disconnect();
   io = new IntersectionObserver(es => {
     for (const e of es) if (e.isIntersecting) setCur(+e.target.dataset.i);
   }, { root: reel, threshold: 0.55 });
   const V = site.views, n = V.length;
+  const rented = web ? web.rooms.filter(r => r.rented) : [];
+  const sum = rented.reduce((a, r) => a + parseFloat(String(r.area).replace(',', '.')), 0);
   V.forEach((v, i) => {
+    const S = { v };
     const s = el('article', 'slide' + (i === 0 ? ' hero' : '')); s.dataset.i = i;
     const bg = el('img', 'bg'); bg.src = v.thumb; bg.alt = ''; bg.loading = 'lazy'; bg.decoding = 'async';
     const ph = el('div', 'ph');
-    const img = el('img'); img.src = v.file; img.alt = lang === 'en' ? v.en : v.ru; img.width = v.w; img.height = v.h; img.decoding = 'async';
+    const img = S.img = el('img'); img.src = v.file; img.width = v.w; img.height = v.h; img.decoding = 'async';
     if (i < 2) img.fetchPriority = i ? 'auto' : 'high'; else img.loading = 'lazy';
     ph.append(img);
     ph.addEventListener('click', () => openLB('views', i));
     const cap = el('div', 'cap');
-    const name = lang === 'en' ? v.en : v.ru, desc = lang === 'en' ? v.d_en : v.d_ru, ar = area(v.room);
-    const kick = el('div', 'kick', `${pad(i + 1)} / ${pad(n)} · ${name}${ar ? ` · ${ar} ${lang === 'en' ? 'm²' : 'м²'}` : ''}`);
+    S.kick = el('div', 'kick');
     if (i === 0) {
-      const h1 = el('h1'); h1.innerHTML = t('hero_h');
-      const p = el('p', '', t('hero_p'));
-      const rented = web ? web.rooms.filter(r => r.rented) : [];
-      const sum = rented.reduce((a, r) => a + parseFloat(String(r.area).replace(',', '.')), 0);
+      S.h = el('h1'); S.p = el('p', 'lead');
       const facts = el('div', 'facts');
-      const F = (t('facts') || []).map(f => [f.v === 'area' ? (sum ? sum.toFixed(0) : '—') : String(f.v), f.label]);
-      for (const [b, s2] of [...F, [String(n), t('f_views')], [String(site.sheets.length), t('f_sheets')]]) {
-        const d = el('div'); d.append(el('b', '', b), el('span', '', s2)); facts.append(d);
+      const F = (t('facts') || []).map(f => f.v === 'area' ? (sum ? sum.toFixed(0) : '—') : String(f.v));
+      S.facts = [];
+      for (const b of [...F, String(n), String(site.sheets.length)]) {
+        const d = el('div'), lab = el('span'); d.append(el('b', '', b), lab); facts.append(d); S.facts.push(lab);
       }
-      cap.append(el('div', 'kick', t('hero_kick')), h1, p, facts);
-      const hint = el('div', 'scrollhint'); hint.append(el('span', '', t('scroll')), el('i'));
+      cap.append(S.kick, S.h, S.p, facts);
+      const hint = el('div', 'scrollhint'); S.hint = el('span'); hint.append(S.hint, el('i'));
       s.append(bg, ph, cap, hint);
     } else {
+      S.h = el('h2'); S.p = el('p', 'lead');
       const acts = el('div', 'acts');
-      if (web && web.views[v.key]) { const b = btn('btn solid', 'cube', t('in3d')); b.addEventListener('click', () => open3d(v.key)); acts.append(b); }
-      const z = btn('btn', 'zoom', t('zoom')); z.addEventListener('click', () => openLB('views', i)); acts.append(z);
-      cap.append(kick, el('h2', '', name), el('p', '', desc || ''), acts);
+      if (web && web.views[v.key]) { S.b3d = btn('btn solid', 'cube', ''); S.b3d.addEventListener('click', () => open3d(v.key)); acts.append(S.b3d); }
+      S.bz = btn('btn', 'zoom', ''); S.bz.addEventListener('click', () => openLB('views', i)); acts.append(S.bz);
+      cap.append(S.kick, S.h, S.p, acts);
       s.append(bg, ph, cap);
     }
     reel.append(s);
     io.observe(s);
-    const r = el('button'); r.type = 'button'; r.setAttribute('aria-label', name);
-    r.append(el('span', '', i === 0 ? t('title') : name), el('i'));
+    const r = el('button'); r.type = 'button'; S.rail = el('span'); S.railBtn = r;
+    r.append(S.rail, el('i'));
     r.addEventListener('click', () => go(i));
     $('rail').append(r);
+    slides.push(S);
   });
   $('cnt-n').textContent = pad(n);
-  if (keep) reel.children[keep]?.scrollIntoView({ block: 'start' });
-  setCur(keep);
+  textReel();
+  setCur(0);
+}
+function textReel() {
+  const n = site.views.length, m2 = lang === 'en' ? 'm²' : 'м²';
+  const setT = (e, s) => { if (e) e.querySelector('span') ? e.querySelector('span').textContent = s : e.textContent = s; };
+  slides.forEach((S, i) => {
+    const v = S.v, name = lang === 'en' ? v.en : v.ru, ar = area(v.room);
+    S.img.alt = name;
+    if (i === 0) {
+      S.kick.textContent = t('hero_kick');
+      S.h.innerHTML = t('hero_h');
+      S.p.textContent = t('hero_p');
+      const L = [...(t('facts') || []).map(f => f.label), t('f_views'), t('f_sheets')];
+      S.facts.forEach((e, k) => { e.textContent = L[k] || ''; });
+      S.hint.textContent = t('scroll');
+      S.rail.textContent = t('title');
+    } else {
+      S.kick.textContent = `${pad(i + 1)} / ${pad(n)} · ${name}${ar ? ` · ${ar} ${m2}` : ''}`;
+      S.h.textContent = name;
+      S.p.textContent = (lang === 'en' ? v.d_en : v.d_ru) || '';
+      setT(S.b3d, t('in3d'));
+      setT(S.bz, t('zoom'));
+      S.rail.textContent = name;
+    }
+    S.railBtn.setAttribute('aria-label', S.rail.textContent);
+  });
 }
 function setCur(i) {
   cur = i;
@@ -225,7 +254,7 @@ async function start3d() {
   if (!hasWebGL()) { $('loadtxt').textContent = t('noWebgl'); $('loadbar').parentElement.hidden = true; return; }
   try {
     const EST = 7.4e6;
-    const model = await fetchJSON('model.json', (got, total) => {
+    const model = await fetchJSON('model.json?v=' + VER, (got, total) => {
       $('loadbar').style.width = Math.min(100, got / (total || EST) * 100) + '%';
       $('loadtxt').textContent = `${t('loading')} · ${(got / 1e6).toFixed(1)} ${t('mb')}`;
     });
@@ -255,6 +284,7 @@ function sheetTitle(s) {
   if (lang === 'en') return `${s.kind_en} ${s.code.replace((site.code || '') + '-', '')}`;
   return s.kind === 'P' ? s.name : s.title.replace(/^[A-Z]-\d\d\. /, '');
 }
+let sheetEls = null;
 function renderSheets() {
   const n = site.sheets.length, d = site.sheets[0]?.date || '';
   $('sheets-sub').textContent = t('sheets_sub')(n, d);
@@ -263,17 +293,23 @@ function renderSheets() {
   const pdf = $('pdf');
   if (site.pdf && site.pdf.file) { pdf.href = site.pdf.file; pdf.innerHTML = ICON.dl; pdf.append(el('span', '', t('pdf')), el('small', '', `${site.pdf.mb} ${t('mb')}`)); }
   else pdf.hidden = true;
-  const lead = $('sgrid-lead'), g = $('sgrid'); lead.textContent = ''; g.textContent = '';
-  site.sheets.forEach((s, i) => {
-    const b = el('button', 'sheet'); b.type = 'button';
-    const paper = el('div', 'paper');
-    const img = el('img'); img.src = s.thumb; img.alt = s.code; img.loading = 'lazy'; img.decoding = 'async'; img.width = 640; img.height = 452;
-    paper.append(img);
-    const row = el('div', 'row'); row.append(el('span', 'code', s.code), el('span', 'meta', `${t('sheetOf')(s.n, n)} · ${s.scale}`));
-    b.append(paper, row, el('span', 't', sheetTitle(s)));
-    b.addEventListener('click', () => openLB('sheets', i));
-    (s.kind === 'P' ? lead : g).append(b);
-  });
+  if (!sheetEls) {
+    sheetEls = [];
+    const lead = $('sgrid-lead'), g = $('sgrid'); lead.textContent = ''; g.textContent = '';
+    site.sheets.forEach((s, i) => {
+      const b = el('button', 'sheet'); b.type = 'button';
+      const paper = el('div', 'paper');
+      const img = el('img'); img.src = s.thumb; img.alt = s.code; img.loading = 'lazy'; img.decoding = 'async'; img.width = 640; img.height = 452;
+      paper.append(img);
+      const meta = el('span', 'meta'), ti = el('span', 't');
+      const row = el('div', 'row'); row.append(el('span', 'code', s.code), meta);
+      b.append(paper, row, ti);
+      b.addEventListener('click', () => openLB('sheets', i));
+      (s.kind === 'P' ? lead : g).append(b);
+      sheetEls.push({ s, meta, ti });
+    });
+  }
+  for (const E of sheetEls) { E.meta.textContent = `${t('sheetOf')(E.s.n, n)} · ${E.s.scale}`; E.ti.textContent = sheetTitle(E.s); }
 }
 
 // ------------------------------------------------------------ просмотр с увеличением (колесо, щипок, перетаскивание)
@@ -356,7 +392,7 @@ document.addEventListener('keydown', e => {
 applyLang();
 setTab(location.hash.slice(1) || 'renders', true);
 (async () => {
-  [site, web] = await Promise.all([fetchJSON('site.json'), fetchJSON('web.json')]);
+  [site, web] = await Promise.all([fetchJSON('site.json?v=' + VER), fetchJSON('web.json?v=' + VER)]);
   applyLang();
   if (tab === 'walk') start3d();
 })();
