@@ -43,6 +43,30 @@ export function createWalk(host, web, model, ui) {
     return t;
   }
   const GRID = { floor: web.grids.floor, ceiling: web.grids.ceiling };
+  const loader = new THREE.TextureLoader(), texCache = {};
+  function tex(file) {
+    if (!texCache[file]) {
+      const t = loader.load('tex/' + file);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = aniso;
+      texCache[file] = t;
+    }
+    return texCache[file];
+  }
+  function boxUV(P, N, n, ts, off) {             // как BOX-проекция Blender: по преобладающей оси нормали
+    const uv = new Float32Array(n * 2), o = off || [0, 0];
+    for (let i = 0; i < n; i++) {
+      const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2];
+      const ax = Math.abs(N[3 * i]), ay = Math.abs(N[3 * i + 1]), az = Math.abs(N[3 * i + 2]);
+      let u, v;
+      if (ay >= ax && ay >= az) { u = x - o[0]; v = -z - o[1]; }
+      else if (ax >= az) { u = -z - o[1]; v = y; }
+      else { u = x - o[0]; v = y; }
+      uv[2 * i] = u / ts; uv[2 * i + 1] = v / ts;
+    }
+    return uv;
+  }
   const mats = model.mats.map(rec => {
     if (rec.t > 0) {
       const frost = rec.k === 'frost';
@@ -52,7 +76,10 @@ export function createWalk(host, web, model, ui) {
       });
     }
     const m = new THREE.MeshStandardMaterial({ color: lin(rec.c), roughness: rec.r, metalness: rec.m });
-    if (GRID[rec.k]) { m.map = gridTex(rec.c, GRID[rec.k]); m.color.set(0xffffff); }
+    if (rec.tx) {                                   // текстура (tools/blender/textures.py): пол, потолок, ткани, дуб, листья
+      m.map = tex(rec.tx);
+      if (rec.a) { m.alphaTest = 0.5; m.side = THREE.DoubleSide; }
+    } else if (GRID[rec.k]) { m.map = gridTex(rec.c, GRID[rec.k]); m.color.set(0xffffff); }
     if (rec.e > 0) { m.emissive = lin(rec.c); m.emissiveIntensity = rec.k === 'led' ? 0.05 : 1.4; }
     return m;
   });
@@ -72,7 +99,13 @@ export function createWalk(host, web, model, ui) {
     geo.setIndex(new THREE.BufferAttribute(n > 65535 ? Uint32Array.from(r.i) : Uint16Array.from(r.i), 1));
     const rec = model.mats[r.m];
     const gd = GRID[rec.k];
-    if (gd) {
+    if (rec.tx && rec.tm === 'uv' && r.u) {
+      const uv = new Float32Array(r.u.length);
+      for (let i = 0; i < uv.length; i++) uv[i] = r.u[i] / 1000;
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    } else if (rec.tx) {
+      geo.setAttribute('uv', new THREE.BufferAttribute(boxUV(P, N, n, rec.ts, rec.to), 2));
+    } else if (gd) {
       const uv = new Float32Array(n * 2);
       for (let i = 0; i < n; i++) { uv[2 * i] = (P[3 * i] - gd.off[0]) / gd.step; uv[2 * i + 1] = (-P[3 * i + 2] - gd.off[1]) / gd.step; }
       geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));

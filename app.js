@@ -111,7 +111,7 @@ function hasWebGL() { try { const c = document.createElement('canvas'); return !
 async function start3d() {
   if (!hasWebGL()) { $('loadtxt').textContent = t('noWebgl'); $('loadbar').parentElement.hidden = true; return; }
   try {
-    const EST = 2.3e6;
+    const EST = 7.2e6;
     const model = await fetchJSON('model.json', (got, total) => {
       $('loadbar').style.width = Math.min(100, got / (total || EST) * 100) + '%';
       $('loadtxt').textContent = `${t('loading')} ${(got / 1e6).toFixed(1)} ${t('mb')}`;
