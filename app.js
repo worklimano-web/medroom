@@ -4,8 +4,8 @@
 // 3D-прогулка (модель грузится при первом открытии), чертежи (листы и PDF).
 // Надписи — сразу на двух языках в одной ячейке (видна одна): смена языка ничего не сдвигает и не обрезает.
 // Приложение: manifest.webmanifest + sw.js — «Установить» (Android, ПК) или «На экран „Домой“» (iPhone): открывается без адресной строки.
-import { createWalk } from './walk.js?v=202612190938';
-const VER = '202612190938';                       // версия сборки: браузер не берёт старые файлы из кэша
+import { createWalk } from './walk.js?v=202612190945';
+const VER = '202612190945';                       // версия сборки: браузер не берёт старые файлы из кэша
 
 const T = {
   ru: {
@@ -287,7 +287,11 @@ async function start3d() {
     window.mdrWalk = walk;
     $('load').hidden = true;
     if (pendingView) { walk.goView(pendingView); pendingView = null; }
-    else if (!store.get('mdr-help')) $('help').hidden = false;
+    else {                                                // сразу прогулка, с точки site.json → start.walk (МЕДРУМ — диван в лаунже, взгляд на кухню)
+      const w = (site.start || {}).walk;
+      if (w) walk.lookAt([w.pos[0], 0, -w.pos[1]], [w.look[0], w.look_z ?? 1.25, -w.look[1]]); else walk.setMode('walk');
+      if (!store.get('mdr-help')) $('help').hidden = false;
+    }
   } catch (e) {
     console.error(e);
     $('loadtxt').textContent = t('fail');
@@ -357,14 +361,18 @@ function rectState(it, e) {                              // плашка мож�
   const s = Math.max(r.width / it.w, r.height / it.h), cx = (it.w * s - r.width) / 2 / s, cy = (it.h * s - r.height) / 2 / s;
   return { s, x: r.left - v.left - cx * s, y: r.top - v.top - cy * s, clip: [cy, cx, cy, cx] };
 }
+// картинка просмотра — лёгкий слой размером «во весь экран» (lb.base — его пикселей на пиксель файла), а не файл 3400 px:
+// иначе каждый кадр раскрытия перерисовывался огромный лист — рывки «как стробоскоп» (Олег 19.12)
+function sizeLB(it, base) { lb.base = base; LI.style.width = it.w * base + 'px'; LI.style.height = it.h * base + 'px'; }
 function drawLB() {
-  LI.style.transform = `translate(${lb.x}px,${lb.y}px) scale(${lb.s})`;
+  LI.style.transform = `translate(${lb.x}px,${lb.y}px) scale(${lb.s / lb.base})`;
   LB.classList.toggle('zoomed', lb.s > lb.fit * 1.03);
 }
-function put(st, rad) {
+const cropped = st => !!st.clip && st.clip.some(v => v * lb.base > 0.5);
+function clipCss(c, rad) { const k = lb.s / lb.base; return `inset(${c.map(v => (v * lb.base).toFixed(2) + 'px').join(' ')} round ${((rad || 0) / k).toFixed(2)}px)`; }
+function put(st, rad) {                                  // маска — только у обрезанной плашки (телефон), иначе без неё
   lb.s = st.s; lb.x = st.x; lb.y = st.y;
-  const c = st.clip || [0, 0, 0, 0];
-  LI.style.clipPath = `inset(${c[0]}px ${c[1]}px ${c[2]}px ${c[3]}px round ${(rad || 0) / st.s}px)`;
+  LI.style.clipPath = st.clip ? clipCss(st.clip, rad) : 'none';
   drawLB();
 }
 function animTo(st, rad, done) {
@@ -406,16 +414,20 @@ function openLB(set, i) {
   LB.hidden = false;
   fillInfo();
   LI.classList.remove('anim'); LI.style.opacity = 1;
-  LI.width = it.w; LI.height = it.h;
+  LI.removeAttribute('width'); LI.removeAttribute('height');
   LI.src = firstSrc(set, it);
-  const f = fitState(it); lb.fit = f.s;
+  const f = fitState(it); lb.fit = f.s; sizeLB(it, f.s);
   if (te && DUR) {
-    put(rectState(it, te), radius(te));
+    const st0 = rectState(it, te), crop = cropped(st0);
+    if (!crop) st0.clip = null;
+    put(st0, crop ? radius(te) : 0);
     te.style.visibility = 'hidden';
     void LI.offsetWidth;
-    requestAnimationFrame(() => { LB.classList.add('open'); animTo(f, 0, () => { te.style.visibility = ''; }); });
-  } else { put(f, 0); LB.classList.add('open'); }
-  fullSrc(it);
+    requestAnimationFrame(() => {
+      LB.classList.add('open');
+      animTo(crop ? { ...f, clip: [0, 0, 0, 0] } : f, 0, () => { te.style.visibility = ''; LI.style.clipPath = 'none'; fullSrc(it); });
+    });
+  } else { put(f, 0); LB.classList.add('open'); fullSrc(it); }
   history.pushState({ lb: 1 }, ''); lb.pushed = true;      // «назад» на телефоне закрывает просмотр
   $('lb-x').focus({ preventScroll: true });
 }
@@ -428,7 +440,11 @@ function closeLB(instant) {
   if (!instant && te && DUR && !$('tab-' + (lb.set === 'views' ? 'renders' : 'drawings')).hidden) {
     te.scrollIntoView({ block: 'nearest' });
     te.style.visibility = 'hidden';
-    animTo(rectState(it, te), radius(te), end);
+    const st = rectState(it, te);
+    if (cropped(st)) {                                   // обрезанная плашка: маску включить без анимации, потом сжать к плашке
+      LI.classList.remove('anim'); LI.style.clipPath = clipCss([0, 0, 0, 0], 0); void LI.offsetWidth;
+      animTo(st, radius(te), end);
+    } else { st.clip = null; animTo(st, 0, end); }
     const card = lb.set === 'views' ? cards[lb.i].b : sheetEls[lb.i].b;
     if (was && LB.contains(was)) card.focus({ preventScroll: true });
   } else end();
@@ -445,11 +461,10 @@ function stepLB(d) {
   clearTimeout(lb.busy);
   lb.busy = setTimeout(() => {
     LI.classList.remove('anim');
-    LI.width = it.w; LI.height = it.h;
-    const f = fitState(it); lb.fit = f.s;
+    const f = fitState(it); lb.fit = f.s; sizeLB(it, f.s);
     put({ s: f.s, x: f.x + d * 80, y: f.y }, 0);
     LI.src = firstSrc(lb.set, it);
-    const show = () => { if (itemLB() !== it) return; void LI.offsetWidth; LI.classList.add('anim'); LI.style.opacity = 1; put(f, 0); lb.busy = setTimeout(() => { LI.classList.remove('anim'); lb.busy = 0; }, DUR); fullSrc(it); };
+    const show = () => { if (itemLB() !== it) return; void LI.offsetWidth; LI.classList.add('anim'); LI.style.opacity = 1; put(f, 0); lb.busy = setTimeout(() => { LI.classList.remove('anim'); lb.busy = 0; fullSrc(it); }, DUR); };
     LI.decode().then(show, show);
   }, reduce ? 0 : 200);
 }
@@ -501,7 +516,7 @@ const lbUp = e => {
   if (D.fit) { if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) stepLB(dx < 0 ? 1 : -1); else animTo(fitState(itemLB()), 0); }
 };
 LV.addEventListener('pointerup', lbUp); LV.addEventListener('pointercancel', lbUp);
-new ResizeObserver(() => { if (lb.open && !lb.busy) { const f = fitState(itemLB()); lb.fit = f.s; put(f, 0); } }).observe(LV);
+new ResizeObserver(() => { if (lb.open && !lb.busy) { const it = itemLB(), f = fitState(it); lb.fit = f.s; sizeLB(it, f.s); put(f, 0); } }).observe(LV);
 
 document.addEventListener('keydown', e => {
   if (!$('apphint').hidden && e.key === 'Escape') return hideHint();
