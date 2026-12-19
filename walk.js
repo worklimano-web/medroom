@@ -225,7 +225,10 @@ export function createWalk(host, web, model, ui) {
   }
 
   // ------------------------------------------------------------ препятствия
-  const blocks = web.solid.concat(web.furn);
+  // мелкая мебель (стулья, кресла, столики, кашпо) — проходимая: иначе лаунж превращается в лабиринт и прогулка «прилипает» (Олег 19.12);
+  // твёрдые — стены, кухня, диван, столы, кушетки, ширмы, кабинки
+  const big = b => (b[2] - b[0]) * (b[3] - b[1]) > 0.6 || Math.max(b[2] - b[0], b[3] - b[1]) > 1.2;
+  const blocks = web.solid.concat(web.furn.filter(big));
   // воронка у открытой двери: идёшь к проёму — плавно подводит к нему вбок (до DOOR_SLACK за косяк)
   function funnel(p, mv) {
     let inDoor = false;
@@ -258,6 +261,28 @@ export function createWalk(host, web, model, ui) {
           if (m === dl) p.x = x0; else if (m === dr) p.x = x1; else if (m === dt) p.z = z0; else p.z = z1;
         }
       }
+    }
+  }
+  // шаг: тело — круг, препятствия — прямоугольники; выталкивание от ближайшей точки препятствия —
+  // фигура скользит вдоль стен, огибает углы и косяки, не цепляется за стыки соседних стен (раньше «прилипала», Олег 19.12)
+  function moveBy(p, dx, dz) {
+    const rr = funnel(p, [dx, dz]) ? DOOR_R : R;
+    const lists = [blocks, [...doors.values()].filter(D => D.open < 0.35).map(D => D.box)];
+    p.x += dx; p.z += dz;
+    for (let it = 0; it < 4; it++) {
+      let any = false;
+      for (const list of lists) for (const r of list) {
+        const cx = Math.max(r[0], Math.min(p.x, r[2])), cz = Math.max(r[1], Math.min(p.z, r[3]));
+        const ox = p.x - cx, oz = p.z - cz, d2 = ox * ox + oz * oz;
+        if (d2 >= rr * rr) continue;
+        any = true;
+        if (d2 > 1e-10) { const d = Math.sqrt(d2), k = (rr - d) / d; p.x += ox * k; p.z += oz * k; }
+        else {                                            // центр внутри препятствия — наружу кратчайшим путём
+          const dl = p.x - r[0], dr = r[2] - p.x, dt = p.z - r[1], db = r[3] - p.z, m = Math.min(dl, dr, dt, db);
+          if (m === dl) p.x = r[0] - rr; else if (m === dr) p.x = r[2] + rr; else if (m === dt) p.z = r[1] - rr; else p.z = r[3] + rr;
+        }
+      }
+      if (!any) break;
     }
   }
   function inPoly(poly, x, z) {
@@ -593,8 +618,7 @@ export function createWalk(host, web, model, ui) {
       if (l > 1e-4) {
         const k = Math.min(1, l) / l;
         const ox = st.pos.x, oz = st.pos.z;
-        st.pos.x += mx * k * sp; st.pos.z += mz * k * sp;
-        collide(st.pos, [mx, mz]);
+        moveBy(st.pos, mx * k * sp, mz * k * sp);
         if (st.target && Math.hypot(st.pos.x - ox, st.pos.z - oz) < sp * 0.15) st.target = null;
         placeCam();
         updateRoom(false);
