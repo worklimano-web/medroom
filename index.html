@@ -109,7 +109,7 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
 .facts div>span{font:400 9.5px/1.25 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
 .ggrid{flex:1 1 0;min-height:0;display:grid;justify-content:center;align-content:center;gap:14px}
 .card{display:block;border:0;padding:0;margin:0;background:none;text-align:left;color:var(--ink);cursor:zoom-in;min-width:0}
-.card .ph{position:relative;border-radius:16px;overflow:hidden;background:#131D35;box-shadow:0 24px 50px -30px rgba(0,0,0,.95);transition:transform .5s var(--ease),box-shadow .5s var(--ease);container-type:inline-size}
+.card .ph{position:relative;height:var(--ch,auto);border-radius:16px;overflow:hidden;background:#131D35;box-shadow:0 24px 50px -30px rgba(0,0,0,.95);transition:transform .5s var(--ease),box-shadow .5s var(--ease);container-type:inline-size}
 .card .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .card .ph::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(244,239,228,.1);pointer-events:none;transition:box-shadow .5s}
 .card:hover .ph{transform:translateY(-4px);box-shadow:0 36px 60px -30px rgba(0,0,0,.95)}
@@ -131,7 +131,7 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
 .lb-view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}
 .lb-view:active{cursor:grabbing}
 .lb-view img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;will-change:transform;box-shadow:0 40px 90px -30px rgba(0,0,0,.8)}
-.lb-view img.anim{transition:transform .58s var(--ease),border-radius .58s var(--ease),opacity .22s}
+.lb-view img.anim{transition:transform .58s var(--ease),clip-path .58s var(--ease),opacity .22s}
 .lb-ui{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
 .lb.open .lb-ui{opacity:1;transition-delay:.18s}
 .lb.open .lb-ui .ui{pointer-events:auto}
@@ -145,6 +145,10 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
 .lb-btn svg{width:20px;height:20px}
 .lb-btn:hover{background:var(--gold);color:var(--bg);border-color:var(--gold)}
 .touch .lb-btn.zb{display:none}
+.lb-dl{position:absolute;z-index:3;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:9px;height:50px;padding:0 24px 0 18px;border-radius:999px;text-decoration:none;white-space:nowrap;font:600 14px/1 var(--sans);background:linear-gradient(135deg,var(--gold2),var(--gold));color:var(--bg);box-shadow:0 14px 34px -10px rgba(0,0,0,.75);transition:transform .25s var(--ease)}
+.lb-dl svg{width:19px;height:19px;flex:none}
+.lb-dl:hover{transform:translateX(-50%) translateY(-2px)}
+.lb[data-set=views] .lb-dl{display:none}
 /* стрелки — крупные светлые круги с тёмной стрелкой: видны на любом кадре */
 .lb-nav{position:absolute;z-index:3;top:50%;width:64px;height:64px;margin-top:-32px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;border:2px solid rgba(10,18,36,.18);background:rgba(244,239,228,.95);color:#0A1224;box-shadow:0 14px 36px -10px rgba(0,0,0,.75),0 0 0 6px rgba(10,18,36,.18);transition:transform .25s var(--ease),background .25s}
 .lb-nav svg{width:28px;height:28px}
@@ -236,24 +240,19 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
 .help li{counter-increment:h;display:grid;grid-template-columns:32px 1fr;gap:6px;padding:9px 0;border-top:1px solid var(--line);font-size:15px;color:rgba(244,239,228,.86)}
 .help li::before{content:counter(h,decimal-leading-zero);font:500 11px/1.9 var(--mono);color:var(--gold)}
 
-/* ---------------------------------------------------------------- чертежи */
-.dwrap{max-width:1380px;margin:0 auto;padding:calc(var(--hdr) + clamp(36px,7vh,84px)) clamp(18px,4vw,56px) 40px}
-.dhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px 28px;align-items:end;padding-bottom:36px;border-bottom:1px solid var(--line);margin-bottom:44px}
-.dhead h2{margin:20px 0 0;font:600 clamp(50px,7vw,108px)/1 var(--serif);letter-spacing:-.015em}
-.dhead h2 i{font-style:italic;font-weight:500;color:var(--gold2)}
-.dhead p{margin:18px 0 0;color:var(--mute);max-width:60ch}
-.dhead .btn{justify-self:start;align-self:end}
-.lead-sheets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,540px),1fr));gap:clamp(22px,2.6vw,40px);margin-bottom:clamp(30px,3.4vw,56px)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:clamp(22px,2.6vw,40px)}
-.sheet{border:0;padding:0;background:none;text-align:left;cursor:zoom-in;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
-.sheet .paper{position:relative;border-radius:4px;overflow:hidden;background:#fff;box-shadow:0 1px 0 rgba(255,255,255,.06),0 30px 60px -30px rgba(0,0,0,.85);transition:transform .7s var(--ease),box-shadow .7s var(--ease)}
-.sheet img{width:100%;aspect-ratio:1.414;object-fit:contain;display:block;background:#fff;scroll-margin:calc(var(--hdr) + 16px) 0 calc(var(--bar) + 16px)}
-.sheet:hover .paper{transform:translateY(-6px);box-shadow:0 44px 70px -30px rgba(0,0,0,.95),0 0 0 1px var(--gold-a)}
-.sheet .row{display:flex;gap:14px;align-items:baseline;justify-content:space-between}
-.sheet .code{font:500 12px/1 var(--mono);letter-spacing:.12em;color:var(--gold);white-space:nowrap}
-.sheet .meta{font:400 11px/1.3 var(--mono);letter-spacing:.08em;color:var(--dim);text-align:right}
-.sheet .t{display:block;font:600 16px/1.35 var(--sans)}
-.lead-sheets .sheet .t{font:600 clamp(24px,2.1vw,30px)/1.15 var(--serif)}
+/* ---------------------------------------------------------------- чертежи: все листы на один экран, как визуализации (Олег 19.12) */
+#tab-drawings{overflow:hidden}
+.dmeta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.dmeta>span{font:400 10.5px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.btn.sm{min-height:38px;padding:0 16px;font-size:13px;gap:8px}
+.sheetc{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:#0F1A33;box-shadow:0 24px 50px -30px rgba(0,0,0,.95);transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.sheetc .ph{border-radius:0;box-shadow:none;background:#fff}
+.sheetc .ph img{object-fit:contain;background:#fff}
+.sheetc:hover{transform:translateY(-4px);box-shadow:0 36px 60px -30px rgba(0,0,0,.95),0 0 0 2px var(--gold)}
+.sheetc:hover .ph{transform:none;box-shadow:none}
+.sheetc .cap{height:var(--caph,52px);display:flex;flex-direction:column;gap:3px;padding:6px 10px;overflow:hidden}
+.sheetc .code{font:500 10px/1.2 var(--mono);letter-spacing:.1em;color:var(--gold)}
+.sheetc .t{font:600 12.5px/1.2 var(--sans);color:var(--ink)}
 
 /* ---------------------------------------------------------------- планшет и узкий ПК */
 @media (max-width:1180px){
@@ -275,15 +274,26 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
   .tabs button svg{display:block;width:22px;height:22px}
   .tabs button[aria-selected=true]{color:var(--gold2);background:rgba(201,169,97,.1)}
   .pill{display:none}
-  .dwrap{padding:calc(var(--hdr) + 26px) 16px 28px}
   .gtop h1{font-size:min(6.4vw,34px)}
   .gtop .facts{display:none}
-  .ggrid{gap:8px}
   .card .ph{border-radius:12px}
-  .dhead{grid-template-columns:1fr;margin-bottom:30px;padding-bottom:26px}
+  .gfit{padding-left:10px;padding-right:10px}
+  .dmeta>span{display:none}
+  #tab-drawings .gtop{flex-wrap:nowrap;align-items:center}
+  #pdf .pl{display:none}
+  #pdf::after{content:'PDF';order:1}
+  #pdf small{display:none}
+  #pdf{flex:none;padding:0 14px}
+  .sheetc{border-radius:10px}
+  .sheetc .cap{padding:4px 6px;gap:2px}
+  .sheetc .code{font-size:8.5px}
+  .sheetc .t{font-size:10.5px;line-height:1.15}
+  .card .name{font-size:clamp(12px,11cqi,22px)}
+  .card .ov{padding:28px 7px 7px}
   .lb-nav{width:52px;height:52px;margin-top:-26px}
   .lb-nav svg{width:24px;height:24px}
   .lb-btn{width:46px;height:46px}
+  .lcap{font-size:15px;padding:10px 12px}
   .lb-info{padding:60px 18px 18px}
   .lb-info h2{font-size:clamp(32px,9vw,46px)}
   .lb-info p{font-size:14.5px}
@@ -407,18 +417,15 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
 </section>
 
 <section id="tab-drawings" class="tab page" role="tabpanel" aria-labelledby="t-drawings" hidden>
-  <div class="dwrap">
-    <div class="dhead">
+  <div class="gfit">
+    <div class="gtop">
       <div>
         <div class="kick" id="d-kick">MDR</div>
-        <h2 data-t="d_h" data-html="1">Рабочие <i>чертежи</i></h2>
-        <p id="sheets-sub"></p>
+        <h1 data-t="d_h" data-html="1">Рабочие <i>чертежи</i></h1>
       </div>
-      <a id="pdf" class="btn solid" href="#" download></a>
+      <div class="dmeta"><span id="sheets-sub"></span><a id="pdf" class="btn solid sm" href="#" download></a></div>
     </div>
-    <div id="sgrid-lead" class="lead-sheets"></div>
-    <div id="sgrid" class="grid"></div>
-    <div class="foot"><span class="mark">TECH-OM <b>HH</b> <i>DESIGN</i></span><span id="foot-date"></span></div>
+    <div id="sgrid" class="ggrid"></div>
   </div>
 </section>
 </main>
@@ -433,6 +440,7 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
       <button class="lb-btn zb ui" id="lb-in" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
       <button class="lb-btn ui" id="lb-x" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
+      <a class="lb-dl ui" id="lb-dl" href="#" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 20h14"/></svg><span data-t="dl_sheet">Скачать PDF</span></a>
     <button class="lb-nav prev ui" id="lb-prev" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 7.5 12l7 7"/></svg></button>
     <button class="lb-nav next ui" id="lb-next" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 5 7 7-7 7"/></svg></button>
     <div class="lb-info" id="lb-info">
@@ -451,6 +459,6 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
   <button id="apphint-ok" type="button" class="btn solid" data-t="ok">Понятно</button>
 </div>
 
-<script type="module" src="app.js?v=202612181945"></script>
+<script type="module" src="app.js?v=202612190938"></script>
 </body>
 </html>

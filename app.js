@@ -4,8 +4,8 @@
 // 3D-прогулка (модель грузится при первом открытии), чертежи (листы и PDF).
 // Надписи — сразу на двух языках в одной ячейке (видна одна): смена языка ничего не сдвигает и не обрезает.
 // Приложение: manifest.webmanifest + sw.js — «Установить» (Android, ПК) или «На экран „Домой“» (iPhone): открывается без адресной строки.
-import { createWalk } from './walk.js?v=202612181945';
-const VER = '202612181945';                       // версия сборки: браузер не берёт старые файлы из кэша
+import { createWalk } from './walk.js?v=202612190938';
+const VER = '202612190938';                       // версия сборки: браузер не берёт старые файлы из кэша
 
 const T = {
   ru: {
@@ -23,7 +23,7 @@ const T = {
     lightOn: r => `Свет включён · ${r}`, lightOff: r => `Свет выключен · ${r}`,
     noWebgl: 'Браузер не показывает 3D (нет WebGL). Визуализации и чертежи — в соседних вкладках.', fail: 'Модель не загрузилась. Обновите страницу.',
     d_kick: 'Рабочая документация', d_h: 'Рабочие <i>чертежи</i>',
-    sheets_sub: (n, d) => `Комплект из ${n} листов A3, редакция ${d}. Нажмите на лист — откроется во весь экран с увеличением.`,
+    sheets_sub: (n, d) => `${n} листов A3 · редакция ${d}`, dl_sheet: 'Скачать лист',
     sheetOf: (i, n) => `Лист ${i} / ${n}`, pdf: 'Скачать PDF', foot: d => `редакция ${d}`, gfoot: n => `${n} визуализаций`,
     install: 'Установить', fs: 'Во весь экран', fsx: 'Выйти из полноэкранного режима',
     ios_h: 'Как <i>приложение</i>', ok: 'Понятно',
@@ -44,7 +44,7 @@ const T = {
     lightOn: r => `Light on · ${r}`, lightOff: r => `Light off · ${r}`,
     noWebgl: 'This browser cannot show 3D (no WebGL). Renders and drawings are in the other tabs.', fail: 'The model did not load. Please reload the page.',
     d_kick: 'Working documentation', d_h: 'Working <i>drawings</i>',
-    sheets_sub: (n, d) => `A set of ${n} A3 sheets, revision ${d}. Tap a sheet to open it full screen and zoom.`,
+    sheets_sub: (n, d) => `${n} A3 sheets · revision ${d}`, dl_sheet: 'Download sheet',
     sheetOf: (i, n) => `Sheet ${i} / ${n}`, pdf: 'Download PDF', foot: d => `revision ${d}`, gfoot: n => `${n} renders`,
     install: 'Install app', fs: 'Full screen', fsx: 'Exit full screen',
     ios_h: 'As an <i>app</i>', ok: 'Got it',
@@ -130,7 +130,7 @@ function setTab(name, fromHash) {
   movePill();
   if (!fromHash && location.hash !== '#' + name) history.replaceState(null, '', '#' + name);
   if (name === 'walk') start3d();
-  if (name === 'renders') requestAnimationFrame(layoutGallery);
+  if (name !== 'walk') requestAnimationFrame(layoutGallery);
 }
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => {
   if (lb.open && b.dataset.tab === tab) return userClose();
@@ -165,7 +165,7 @@ function buildGallery() {
   const g = $('ggrid'); g.textContent = '';
   V.forEach((v, i) => {
     const b = el('button', 'card'); b.type = 'button';
-    const ph = el('div', 'ph'); ph.style.aspectRatio = `${v.w} / ${v.h}`;
+    const ph = el('div', 'ph');
     const img = el('img'); img.src = v.file; img.width = v.w; img.height = v.h; img.alt = ''; img.decoding = 'async';
     if (i < 4) img.fetchPriority = i ? 'auto' : 'high';
     const zm = el('span', 'zm'); zm.innerHTML = ICON.zoom;
@@ -180,22 +180,40 @@ function buildGallery() {
   });
   layoutGallery();
 }
-// размер плашек: все виды на одном экране, плашки как можно крупнее (перебор числа колонок)
-function layoutGallery() {
-  const g = $('ggrid');
-  if (!cards || !cards.length || $('tab-renders').hidden) return;
-  const W = g.clientWidth, H = g.clientHeight, n = cards.length, v = site.views[0], ar = v.w / v.h;
+// размер плашек: все на одном экране, как можно крупнее (перебор числа колонок); телефон стоя — визуализации по 3 в ряд,
+// плашка вытягивается по высоте экрана (кадр обрезается по центру, Олег 19.12)
+function fitGrid(g, n, ar, capH, phone3) {
+  if (!n || g.closest('[hidden]')) return;
+  const W = g.clientWidth, H = g.clientHeight;
   if (W < 50 || H < 50) return;
-  const gap = W < 600 ? 8 : W < 1100 ? 12 : 16;
-  let best = null;
-  for (let c = 1; c <= n; c++) {
-    const r = Math.ceil(n / c), w = Math.min((W - gap * (c - 1)) / c, ((H - gap * (r - 1)) / r) * ar);
-    if (!best || w > best.w + 0.5) best = { c, w };
+  const gap = W < 600 ? 6 : W < 1100 ? 12 : 16;
+  let c = 0, w = 0, h = 0;
+  if (phone3 && W < 600 && H > W) {
+    c = 3; const r = Math.ceil(n / c);
+    w = (W - gap * (c - 1)) / c;
+    const hf = (H - gap * (r - 1)) / r - capH;
+    if (hf >= w / ar) h = Math.min(w * 1.45, hf); else c = 0;
+  }
+  if (!c) {
+    let best = null;
+    for (let k = 1; k <= n; k++) {
+      const r = Math.ceil(n / k), ww = Math.min((W - gap * (k - 1)) / k, ((H - gap * (r - 1)) / r - capH) * ar);
+      if (!best || ww > best.w + 0.5) best = { c: k, w: ww };
+    }
+    c = best.c; w = best.w; h = w / ar;
   }
   g.style.gap = gap + 'px';
-  g.style.gridTemplateColumns = `repeat(${best.c}, ${Math.floor(best.w)}px)`;
+  g.style.gridTemplateColumns = `repeat(${c}, ${Math.floor(w)}px)`;
+  g.style.setProperty('--ch', Math.floor(h) + 'px');
+  g.style.setProperty('--caph', capH + 'px');
+}
+const sheetCap = () => innerWidth < 600 ? 58 : 54;
+function layoutGallery() {
+  if (cards && site) fitGrid($('ggrid'), cards.length, site.views[0].w / site.views[0].h, 0, true);
+  if (sheetEls && site) fitGrid($('sgrid'), sheetEls.length, site.sheets[0].w / site.sheets[0].h, sheetCap(), false);
 }
 new ResizeObserver(layoutGallery).observe($('ggrid'));
+new ResizeObserver(layoutGallery).observe($('sgrid'));
 function open3d(key) { pendingView = key; if (lb.open) closeLB(true); setTab('walk'); if (walk) { walk.goView(key); pendingView = null; } }
 
 // ------------------------------------------------------------ 3D-прогулка
@@ -283,35 +301,35 @@ function sheetTitle(s, L) {
   return s.kind === 'P' ? s.name : s.title.replace(/^[A-Z]-\d\d\. /, '');
 }
 let sheetEls = null;
+const sheetShort = (s, L) => L === 'en' ? `${s.kind_en} ${s.code.replace((site.code || '') + '-', '')}` : (s.kind === 'P' ? s.name.split(',')[0] : s.name.replace(': ', ' ').replace(/([A-Z])-(\d)/g, '$1\u2011$2'));   // план — коротко, до запятой; «E-05» не рвётся
 function buildSheets() {
   if (sheetEls || !site) return;
   const n = site.sheets.length, d = site.sheets[0]?.date || '';
   dual($('sheets-sub'), T.ru.sheets_sub(n, d), T.en.sheets_sub(n, d));
-  dual($('foot-date'), `${tl('ru', 'title') || ''} · ${T.ru.foot(d)}`, `${tl('en', 'title') || ''} · ${T.en.foot(d)}`);
   dual($('d-kick'), `${T.ru.d_kick} · ${site.code || ''}`, `${T.en.d_kick} · ${site.code || ''}`);
   const pdf = $('pdf');
   if (site.pdf && site.pdf.file) {
     pdf.href = site.pdf.file; pdf.innerHTML = ICON.dl;
-    const s = el('span'); dual(s, T.ru.pdf, T.en.pdf);
+    const s = el('span', 'pl'); dual(s, T.ru.pdf, T.en.pdf);
     const m = el('small'); dual(m, `${site.pdf.mb} ${T.ru.mb}`, `${site.pdf.mb} ${T.en.mb}`);
     pdf.append(s, m);
   } else pdf.hidden = true;
   sheetEls = [];
-  const lead = $('sgrid-lead'), g = $('sgrid'); lead.textContent = ''; g.textContent = '';
-  site.sheets.forEach((s, i) => {
-    const b = el('button', 'sheet'); b.type = 'button';
-    const paper = el('div', 'paper');
-    const img = el('img'); img.src = s.thumb; img.alt = s.code; img.loading = 'lazy'; img.decoding = 'async'; img.width = 640; img.height = 452;
-    paper.append(img);
-    const meta = el('span', 'meta'), ti = el('span', 't');
-    dual(meta, `${T.ru.sheetOf(s.n, n)} · ${s.scale}`, `${T.en.sheetOf(s.n, n)} · ${s.scale}`);
-    dual(ti, sheetTitle(s, 'ru'), sheetTitle(s, 'en'));
-    const row = el('div', 'row'); row.append(el('span', 'code', s.code), meta);
-    b.append(paper, row, ti);
+  const g = $('sgrid'); g.textContent = '';
+  site.sheets.forEach((s, i) => {                          // плашка: лист и короткая подпись под ним (код, название)
+    const b = el('button', 'card sheetc'); b.type = 'button';
+    const ph = el('div', 'ph');
+    const img = el('img'); img.src = s.thumb; img.alt = s.code; img.decoding = 'async'; img.width = 640; img.height = 452;
+    ph.append(img);
+    const cap = el('div', 'cap'), ti = el('span', 't');
+    dual(ti, sheetShort(s, 'ru'), sheetShort(s, 'en'));
+    cap.append(el('span', 'code', s.code), ti);
+    b.append(ph, cap);
     b.addEventListener('click', () => openLB('sheets', i));
-    (s.kind === 'P' ? lead : g).append(b);
+    g.append(b);
     sheetEls.push({ b, img });
   });
+  layoutGallery();
 }
 
 // ------------------------------------------------------------ просмотр во весь экран: раскрывается из карточки, назад — в неё
@@ -321,12 +339,12 @@ const LB = $('lb'), LV = $('lb-view'), LI = $('lb-img'), LBG = $('lb-blur');
 const DUR = reduce ? 0 : 580;
 const itemLB = () => site[lb.set][lb.i];
 const altLB = () => { const it = itemLB(); return lb.set === 'views' ? (lang === 'en' ? it.en : it.ru) : `${it.code} — ${sheetTitle(it, lang)}`; };
-const radius = set => set === 'views' ? 18 : 4;
+const radius = e => { const c = e && e.closest('.card'); return c ? parseFloat(getComputedStyle(c.classList.contains('sheetc') ? c : e).borderTopLeftRadius) || 0 : 0; };
 function thumbEl(set, i) { return set === 'views' ? cards && cards[i] && cards[i].ph : sheetEls && sheetEls[i] && sheetEls[i].img; }
 function firstSrc(set, it) { return set === 'views' ? it.file : it.thumb; }   // уже показанная картинка — без ожидания
 function fitState(it) {
   const w = LV.clientWidth, h = LV.clientHeight;
-  const p = lb.set === 'sheets' ? { t: $('lb-top').offsetHeight, r: 14, b: 14, l: 14 } : { t: 0, r: 0, b: 0, l: 0 };
+  const p = lb.set === 'sheets' ? { t: $('lb-top').offsetHeight, r: 14, b: 82, l: 14 } : { t: 0, r: 0, b: 0, l: 0 };   // снизу — «Скачать лист»
   if (lb.set === 'views') {                                // телефон стоя: картинка выше подписи, если обе помещаются
     const I = $('lb-info'), ih = I.offsetHeight - parseFloat(getComputedStyle(I).paddingTop) + 12;
     if (h - ih - 64 >= w * it.h / it.w) { p.b = ih; p.t = 64; }
@@ -334,15 +352,21 @@ function fitState(it) {
   const s = Math.min((w - p.l - p.r) / it.w, (h - p.t - p.b) / it.h);
   return { s, x: p.l + (w - p.l - p.r - it.w * s) / 2, y: p.t + (h - p.t - p.b - it.h * s) / 2 };
 }
-function rectState(it, e) {
-  const r = e.getBoundingClientRect(), v = LV.getBoundingClientRect(), s = r.width / it.w;
-  return { s, x: r.left - v.left, y: r.top - v.top + (r.height - it.h * s) / 2 };
+function rectState(it, e) {                              // плашка может быть обрезана по центру: картинка по «cover» + маска по краям плашки
+  const r = e.getBoundingClientRect(), v = LV.getBoundingClientRect();
+  const s = Math.max(r.width / it.w, r.height / it.h), cx = (it.w * s - r.width) / 2 / s, cy = (it.h * s - r.height) / 2 / s;
+  return { s, x: r.left - v.left - cx * s, y: r.top - v.top - cy * s, clip: [cy, cx, cy, cx] };
 }
 function drawLB() {
   LI.style.transform = `translate(${lb.x}px,${lb.y}px) scale(${lb.s})`;
   LB.classList.toggle('zoomed', lb.s > lb.fit * 1.03);
 }
-function put(st, rad) { lb.s = st.s; lb.x = st.x; lb.y = st.y; LI.style.borderRadius = (rad || 0) / st.s + 'px'; drawLB(); }
+function put(st, rad) {
+  lb.s = st.s; lb.x = st.x; lb.y = st.y;
+  const c = st.clip || [0, 0, 0, 0];
+  LI.style.clipPath = `inset(${c[0]}px ${c[1]}px ${c[2]}px ${c[3]}px round ${(rad || 0) / st.s}px)`;
+  drawLB();
+}
 function animTo(st, rad, done) {
   LI.classList.add('anim'); put(st, rad);
   clearTimeout(lb.busy);
@@ -369,6 +393,8 @@ function fillInfo() {
     dual(a, `${it.code} — ${sheetTitle(it, 'ru')}`, `${it.code} — ${sheetTitle(it, 'en')}`);
     dual(b, `${T.ru.sheetOf(it.n, n)} · ${it.scale} · ${it.date}`, `${T.en.sheetOf(it.n, n)} · ${it.scale} · ${it.date}`);
     cap.append(a, b);
+    const dl = $('lb-dl'); dl.href = it.pdf || site.pdf?.file || '#';
+    dl.setAttribute('download', (it.pdf ? it.code.replace(/[^\w.-]+/g, '_') : (site.pdf?.file || 'sheets')) + (it.pdf ? '.pdf' : ''));
   }
   LI.alt = altLB();
 }
@@ -384,7 +410,7 @@ function openLB(set, i) {
   LI.src = firstSrc(set, it);
   const f = fitState(it); lb.fit = f.s;
   if (te && DUR) {
-    put(rectState(it, te), radius(set));
+    put(rectState(it, te), radius(te));
     te.style.visibility = 'hidden';
     void LI.offsetWidth;
     requestAnimationFrame(() => { LB.classList.add('open'); animTo(f, 0, () => { te.style.visibility = ''; }); });
@@ -402,7 +428,7 @@ function closeLB(instant) {
   if (!instant && te && DUR && !$('tab-' + (lb.set === 'views' ? 'renders' : 'drawings')).hidden) {
     te.scrollIntoView({ block: 'nearest' });
     te.style.visibility = 'hidden';
-    animTo(rectState(it, te), radius(lb.set), end);
+    animTo(rectState(it, te), radius(te), end);
     const card = lb.set === 'views' ? cards[lb.i].b : sheetEls[lb.i].b;
     if (was && LB.contains(was)) card.focus({ preventScroll: true });
   } else end();

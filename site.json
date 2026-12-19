@@ -58,6 +58,7 @@
    "kind_en": "Plan",
    "file": "sheets/01.webp",
    "thumb": "sheets/01_t.webp",
+   "pdf": "sheets/01.pdf",
    "w": 3400,
    "h": 2403
   },
@@ -72,6 +73,7 @@
    "kind_en": "Plan",
    "file": "sheets/02.webp",
    "thumb": "sheets/02_t.webp",
+   "pdf": "sheets/02.pdf",
    "w": 3400,
    "h": 2403
   },
@@ -86,6 +88,7 @@
    "kind_en": "Wall elevation",
    "file": "sheets/03.webp",
    "thumb": "sheets/03_t.webp",
+   "pdf": "sheets/03.pdf",
    "w": 3400,
    "h": 2403
   },
@@ -100,6 +103,7 @@
    "kind_en": "Wall elevation",
    "file": "sheets/04.webp",
    "thumb": "sheets/04_t.webp",
+   "pdf": "sheets/04.pdf",
    "w": 3400,
    "h": 2403
   },
@@ -114,6 +118,7 @@
    "kind_en": "Wall elevation",
    "file": "sheets/05.webp",
    "thumb": "sheets/05_t.webp",
+   "pdf": "sheets/05.pdf",
    "w": 3400,
    "h": 2403
   },
@@ -128,6 +133,7 @@
    "kind_en": "Wall elevation",
    "file": "sheets/06.webp",
    "thumb": "sheets/06_t.webp",
+   "pdf": "sheets/06.pdf",
    "w": 3400,
    "h": 2403
   },
@@ -142,6 +148,7 @@
    "kind_en": "Section",
    "file": "sheets/07.webp",
    "thumb": "sheets/07_t.webp",
+   "pdf": "sheets/07.pdf",
    "w": 3400,
    "h": 2403
   },
@@ -156,6 +163,7 @@
    "kind_en": "Section",
    "file": "sheets/08.webp",
    "thumb": "sheets/08_t.webp",
+   "pdf": "sheets/08.pdf",
    "w": 3400,
    "h": 2403
   },
@@ -170,6 +178,7 @@
    "kind_en": "Section",
    "file": "sheets/09.webp",
    "thumb": "sheets/09_t.webp",
+   "pdf": "sheets/09.pdf",
    "w": 3400,
    "h": 2403
   },
@@ -184,6 +193,7 @@
    "kind_en": "Section",
    "file": "sheets/10.webp",
    "thumb": "sheets/10_t.webp",
+   "pdf": "sheets/10.pdf",
    "w": 3400,
    "h": 2403
   },
@@ -198,6 +208,7 @@
    "kind_en": "Section",
    "file": "sheets/11.webp",
    "thumb": "sheets/11_t.webp",
+   "pdf": "sheets/11.pdf",
    "w": 3400,
    "h": 2403
   }
