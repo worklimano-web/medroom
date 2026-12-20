@@ -233,11 +233,11 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
 .toggle input:checked::after{left:19px;background:var(--bg)}
 .toast{position:absolute;left:50%;top:76px;transform:translate(-50%,-10px);border-radius:999px;padding:11px 18px;font:600 13px/1 var(--sans);opacity:0;transition:.3s var(--ease);z-index:6;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.help{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(460px,90%);border-radius:22px;padding:26px 28px;z-index:7}
-.help h3{margin:0 0 4px;font:600 36px/1.05 var(--serif)}
+.help{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92%);max-height:calc(100% - 24px);overflow:auto;border-radius:22px;padding:22px 24px;z-index:7}
+.help h3{margin:0 0 2px;font:600 32px/1.05 var(--serif)}
 .help h3 i{font-style:italic;color:var(--gold2);font-weight:500}
-.help ul{margin:16px 0 22px;padding:0;list-style:none;counter-reset:h}
-.help li{counter-increment:h;display:grid;grid-template-columns:32px 1fr;gap:6px;padding:9px 0;border-top:1px solid var(--line);font-size:15px;color:rgba(244,239,228,.86)}
+.help ul{margin:12px 0 18px;padding:0;list-style:none;counter-reset:h}
+.help li{counter-increment:h;display:grid;grid-template-columns:28px 1fr;gap:6px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4;color:rgba(244,239,228,.88)}
 .help li::before{content:counter(h,decimal-leading-zero);font:500 11px/1.9 var(--mono);color:var(--gold)}
 
 /* ---------------------------------------------------------------- чертежи: все листы на один экран, как визуализации (Олег 19.12) */
@@ -459,6 +459,6 @@ html[lang=ru] .dual>[data-l=en],html[lang=en] .dual>[data-l=ru]{visibility:hidde
   <button id="apphint-ok" type="button" class="btn solid" data-t="ok">Понятно</button>
 </div>
 
-<script type="module" src="app.js?v=202612201901"></script>
+<script type="module" src="app.js?v=202612201912"></script>
 </body>
 </html>

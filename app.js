@@ -4,8 +4,8 @@
 // 3D-прогулка (модель грузится при первом открытии), чертежи (листы и PDF).
 // Надписи — сразу на двух языках в одной ячейке (видна одна): смена языка ничего не сдвигает и не обрезает.
 // Приложение: manifest.webmanifest + sw.js — «Установить» (Android, ПК) или «На экран „Домой“» (iPhone): открывается без адресной строки.
-import { createWalk } from './walk.js?v=202612201901';
-const VER = '202612201901';                       // версия сборки: браузер не берёт старые файлы из кэша
+import { createWalk } from './walk.js?v=202612201912';
+const VER = '202612201912';                       // версия сборки: браузер не берёт старые файлы из кэша
 
 const T = {
   ru: {
@@ -17,8 +17,8 @@ const T = {
     m_walk: 'Прогулка', m_over: 'Сверху', auto: 'Свет по присутствию', auto_hint: 'включается, когда входите в комнату',
     points: 'Точки обзора', points_hint: 'встать, как на визуализации', points_swipe: 'листайте вбок →', start: 'Вход',
     help_h: 'Как <i>ходить</i>', help_ok: 'Понятно', help_btn: 'Как ходить', light_on: 'свет включён', light_off: 'свет выключен',
-    help_pc: ['Осмотреться: зажмите мышь или тачпад и тяните в любую сторону', 'Приблизить и отдалить: колесо мыши, щипок или два пальца вверх-вниз на тачпаде, клавиши + −', 'Идти: ↑ ↓ или W S. Повернуть: ← → или Q E (или два пальца вбок на тачпаде). Шаг вбок: A D. Быстрее — с Shift', 'Нажмите на пол — пройти туда; на план справа внизу — перейти в комнату', 'Точки обзора внизу — встать в точку, откуда снята визуализация', 'Двери открываются сами при подходе. Лампочка у названия комнаты — горит ли там свет', 'Свет по присутствию — включается, когда входите; выключатель у двери — вручную', 'Zoom-кабинка — нажмите: подсветка двери красная — занята, зелёная — свободна'],
-    help_touch: ['Осмотреться — ведите пальцем по экрану в любую сторону', 'Приблизить и отдалить — разведите или сведите два пальца', 'Идти — джойстик слева внизу', 'Нажмите на пол — пройти туда; на план справа внизу — перейти в комнату', 'Точки обзора внизу (лента листается вбок) — встать в точку, откуда снята визуализация', 'Двери открываются сами при подходе. Лампочка у названия комнаты — горит ли там свет', 'Свет по присутствию (лампочка внизу справа) — включается, когда входите; выключатель у двери — вручную', 'Zoom-кабинка — нажмите: подсветка двери красная — занята, зелёная — свободна'],
+    help_pc: ['Осмотреться — тяните мышью, приблизить — колесо', 'Идти — ↑ ↓ или W S, повернуть — ← → или Q E', 'Нажмите на пол — пройти туда, на план — в комнату', 'Точки обзора внизу — встать, откуда снята визуализация', 'Двери открываются сами, свет включается при входе'],
+    help_touch: ['Осмотреться — ведите пальцем, приблизить — двумя пальцами', 'Идти — джойстик слева внизу или нажмите на пол', 'Точки обзора внизу — встать, откуда снята визуализация', 'Двери открываются сами, свет включается при входе', 'Zoom-кабинка: красная — занята, зелёная — свободна'],
     booth: (i, b) => `Zoom-кабинка ${i} · ${b ? 'занята' : 'свободна'}`,
     lightOn: r => `Свет включён · ${r}`, lightOff: r => `Свет выключен · ${r}`,
     noWebgl: 'Браузер не показывает 3D (нет WebGL). Визуализации и чертежи — в соседних вкладках.', fail: 'Модель не загрузилась. Обновите страницу.',
@@ -38,8 +38,8 @@ const T = {
     m_walk: 'Walk', m_over: 'Top view', auto: 'Presence lighting', auto_hint: 'turns on as you enter a room',
     points: 'Viewpoints', points_hint: 'stand where a render was taken', points_swipe: 'swipe sideways →', start: 'Entrance',
     help_h: 'How to <i>walk</i>', help_ok: 'Got it', help_btn: 'How to walk', light_on: 'light on', light_off: 'light off',
-    help_pc: ['Look around: hold the mouse or touchpad and drag in any direction', 'Zoom in and out: mouse wheel, pinch or two fingers up-down on a touchpad, + − keys', 'Walk: ↑ ↓ or W S. Turn: ← → or Q E (or two fingers sideways on a touchpad). Step aside: A D. Hold Shift to go faster', 'Click the floor to walk there; click the plan at bottom right to jump to a room', 'Viewpoints at the bottom — stand where a render was taken', 'Doors open by themselves as you approach. The bulb by the room name shows whether the light is on', 'Presence lighting turns the light on as you enter; the switch at a door works manually', 'Click a Zoom booth: the door light turns red when occupied, green when free'],
-    help_touch: ['Look around — slide a finger in any direction', 'Zoom in and out — spread or pinch two fingers', 'Walk — the joystick at bottom left', 'Tap the floor to walk there; tap the plan at bottom right to jump to a room', 'Viewpoints at the bottom (the strip scrolls sideways) — stand where a render was taken', 'Doors open by themselves as you approach. The bulb by the room name shows whether the light is on', 'Presence lighting (the bulb at bottom right) turns the light on as you enter; the switch at a door works manually', 'Tap a Zoom booth: the door light turns red when occupied, green when free'],
+    help_pc: ['Look around — drag the mouse, zoom — the wheel', 'Walk — ↑ ↓ or W S, turn — ← → or Q E', 'Click the floor to go there, the plan to jump to a room', 'Viewpoints at the bottom — stand where a render was taken', 'Doors open by themselves, lights switch on as you enter'],
+    help_touch: ['Look around — slide a finger, zoom — two fingers', 'Walk — the joystick at bottom left, or tap the floor', 'Viewpoints at the bottom — stand where a render was taken', 'Doors open by themselves, lights switch on as you enter', 'Zoom booth: red — occupied, green — free'],
     booth: (i, b) => `Zoom booth ${i} · ${b ? 'occupied' : 'free'}`,
     lightOn: r => `Light on · ${r}`, lightOff: r => `Light off · ${r}`,
     noWebgl: 'This browser cannot show 3D (no WebGL). Renders and drawings are in the other tabs.', fail: 'The model did not load. Please reload the page.',
