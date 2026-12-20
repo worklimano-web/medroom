@@ -8,7 +8,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const EYE = 1.6, R = 0.28, WALK = 1.5, RUN = 2.8, DOOR_NEAR = 1.7;
 const DOOR_SLACK = 0.32, DOOR_R = 0.12;
 const PITCH = 0.62;                       // взгляд вверх-вниз — сдвигом кадра (как сдвиг объектива у архитекторов), не наклоном камеры
-const FOV_WALK = [60, 68];                // угол обзора по вертикали в прогулке: экран лёжа / стоя (было 64 / 78 — искажало на телефоне)   // проход в дверь: промах до 30 см вбок подводит в проём (Олег 18.12); в проёме тело уже — косяки не цепляют
+// угол обзора в прогулке — как глаз человека и постоянный (Олег 20.12): экран лёжа и ПК — 50° по вертикали (было 60 — широкоугольно);
+// телефон стоя — 46° по ширине экрана: ширина не меняется, когда прячется адресная строка, — картинка не «прыгает»
+const FOV_LAND = 50, HFOV_PORT = 46;   // проход в дверь: промах до 30 см вбок подводит в проём (Олег 18.12); в проёме тело уже — косяки не цепляют
 
 export function createWalk(host, web, model, ui) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -482,13 +484,17 @@ export function createWalk(host, web, model, ui) {
   });
   host.addEventListener('keyup', e => { if (KEYS[e.code]) st.keys.delete(KEYS[e.code]); if (e.key === 'Shift') st.run = false; });
   host.addEventListener('blur', () => st.keys.clear());
-  // тачпад: два пальца влево-вправо — поворот, вверх-вниз и щипок — приблизить; колесо мыши — приблизить
+  // тачпад: два пальца вбок — поворот, вверх-вниз — взгляд вверх-вниз, щипок — приблизить; колесо мыши (крупные шаги) — приблизить.
+  // Жест разбирается по главному направлению: поворот больше не приближает картинку случайно (Олег 20.12)
   cv.addEventListener('wheel', e => {
     if (st.mode !== 'walk') return;
     e.preventDefault();
-    const k = e.deltaMode === 1 ? 16 : 1;
-    if (e.ctrlKey) zoomBy(Math.exp(-e.deltaY * k * 0.012));
-    else { st.yaw -= e.deltaX * k * 0.0032 / st.zoom; zoomBy(Math.exp(-e.deltaY * k * 0.0016)); placeCam(); }
+    const k = e.deltaMode === 1 ? 16 : 1, dx = e.deltaX * k, dy = e.deltaY * k;
+    const mouse = e.deltaMode === 1 || (dx === 0 && Math.abs(dy) >= 50 && Number.isInteger(dy));
+    if (e.ctrlKey) zoomBy(Math.exp(-dy * 0.012));
+    else if (mouse) zoomBy(Math.exp(-dy * 0.0016));
+    else if (Math.abs(dx) >= Math.abs(dy)) { st.yaw -= dx * 0.0032 / st.zoom; placeCam(); }
+    else { st.pitch = Math.max(-PITCH, Math.min(PITCH, st.pitch - dy * 0.0022 / st.zoom)); placeCam(); }
     ui.onInteract && ui.onInteract();
   }, { passive: false });
 
@@ -616,6 +622,9 @@ export function createWalk(host, web, model, ui) {
       }
       const l = Math.hypot(mx, mz);
       if (l > 1e-4) {
+        if (Math.abs(st.zoom - 1) > 0.005) {                 // пошёл — приближение плавно уходит: взгляд как у идущего человека
+          st.zoom += (1 - st.zoom) * Math.min(1, dt * 3); if (Math.abs(st.zoom - 1) < 0.01) st.zoom = 1; applyFov();
+        }
         const k = Math.min(1, l) / l;
         const ox = st.pos.x, oz = st.pos.z;
         moveBy(st.pos, mx * k * sp, mz * k * sp);
@@ -658,9 +667,9 @@ export function createWalk(host, web, model, ui) {
   }
   // приближение в прогулке (щипок, колесо, тачпад, + −): st.zoom 0,8…3,2 — сужает угол обзора камеры
   function applyFov() {
-    const w = host.clientWidth, h = host.clientHeight;
-    const base = st.mode === 'walk' ? FOV_WALK[w < h ? 1 : 0] : (w < h ? 60 : 42), z = st.mode === 'walk' ? st.zoom : 1;
-    camera.fov = 2 * Math.atan(Math.tan(base * Math.PI / 360) / z) * 360 / Math.PI;
+    const w = host.clientWidth, h = host.clientHeight, z = st.mode === 'walk' ? st.zoom : 1, rad = Math.PI / 180;
+    const base = st.mode !== 'walk' ? (w < h ? 60 : 42) : w < h ? 2 * Math.atan(Math.tan(HFOV_PORT * rad / 2) * h / w) / rad : FOV_LAND;
+    camera.fov = 2 * Math.atan(Math.tan(base * rad / 2) / z) / rad;
     camera.updateProjectionMatrix();
     applyShift();
   }
@@ -709,6 +718,7 @@ export function createWalk(host, web, model, ui) {
     get mode() { return st.mode; },
     get room() { return st.room; },
     get pos() { return [st.pos.x, st.pos.z]; },               // для проверок прохода через двери
+    get view() { return { zoom: st.zoom, fov: camera.fov }; },  // для проверок угла обзора
     stats: { tris: web.stats.tris, doors: doors.size, switches: switches.length }
   };
 }
