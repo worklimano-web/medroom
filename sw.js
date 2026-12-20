@@ -1,6 +1,6 @@
 // Сайт объекта как приложение (TECH-OM HH DESIGN): сначала сеть, без сети — что уже открывали.
 // Кэш — по версии сборки: новая сборка удаляет старый.
-const CACHE = 'hh-site-202612191009';
+const CACHE = 'hh-site-202612201901';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
