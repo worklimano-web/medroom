@@ -339,6 +339,18 @@
    "h": 1000
   },
   {
+   "key": "corridor",
+   "ru": "Проход к Процедурной",
+   "en": "Passage to the treatment room",
+   "d_ru": "Без перегородки с дверью: стекло Терапевта 2 и Процедурной одной линией до двери Терапевта",
+   "d_en": "No partition with a door: Therapist 2 and treatment room glass in one line up to the therapist's door",
+   "room": 6,
+   "file": "views/corridor.webp",
+   "thumb": "views/corridor_t.webp",
+   "w": 1600,
+   "h": 1000
+  },
+  {
    "key": "gyn",
    "ru": "Гинеколог",
    "en": "Gynecologist",
