@@ -339,6 +339,18 @@
    "h": 1000
   },
   {
+   "key": "corridor",
+   "ru": "Проход к Процедурной",
+   "en": "Passage to the treatment room",
+   "d_ru": "Перегородка с дверью между холлом и коридором к Процедурной и Терапевту",
+   "d_en": "Partition with a door between the hall and the corridor to the treatment room and the therapist",
+   "room": 6,
+   "file": "views/corridor.webp",
+   "thumb": "views/corridor_t.webp",
+   "w": 1600,
+   "h": 1000
+  },
+  {
    "key": "gyn",
    "ru": "Гинеколог",
    "en": "Gynecologist",
