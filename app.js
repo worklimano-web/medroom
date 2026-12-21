@@ -4,8 +4,8 @@
 // 3D-прогулка (модель грузится при первом открытии), чертежи (листы и PDF).
 // Надписи — сразу на двух языках в одной ячейке (видна одна): смена языка ничего не сдвигает и не обрезает.
 // Приложение: manifest.webmanifest + sw.js — «Установить» (Android, ПК) или «На экран „Домой“» (iPhone): открывается без адресной строки.
-import { createWalk } from './walk.js?v=202612211334';
-const VER = '202612211334';                       // версия сборки: браузер не берёт старые файлы из кэша
+import { createWalk } from './walk.js?v=202612211546';
+const VER = '202612211546';                       // версия сборки: браузер не берёт старые файлы из кэша
 
 const T = {
   ru: {
@@ -550,11 +550,30 @@ fsBtn.addEventListener('click', () => { document.fullscreenElement ? document.ex
 document.addEventListener('fullscreenchange', () => { fsLabel(); if (document.fullscreenElement !== stage) stage.classList.remove('max'); });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => { });
 
+// ------------------------------------------------------------ варианты планировки (site.json → variants): переключатель в шапке
+function variants() {
+  const box = $('variants'), V = (site && site.variants) || [];
+  if (V.length < 2) return;
+  box.textContent = '';
+  for (const v of V) {
+    const a = el('a', v.on ? 'on' : '');
+    a.href = v.href; if (v.on) a.setAttribute('aria-current', 'page');
+    const n = (String(v.ru).match(/\d+\s*$/) || [''])[0].trim();
+    const f = el('span', 'vfull'), sh = el('span', 'vshort');
+    dual(f, v.ru, v.en); dual(sh, 'В' + n, 'V' + n);
+    a.append(f, sh);
+    a.addEventListener('click', e => { if (v.on) { e.preventDefault(); return; } a.href = v.href + (location.hash || ''); });   // та же вкладка
+    box.append(a);
+  }
+  box.hidden = false;
+}
+
 // ------------------------------------------------------------ старт: сразу визуализации
 applyLang();
 setTab(location.hash.slice(1) || 'renders', true);
 (async () => {
   [site, web] = await Promise.all([fetchJSON('site.json?v=' + VER), fetchJSON('web.json?v=' + VER)]);
+  variants();
   applyLang();
   if (tab === 'walk') start3d();
 })();
