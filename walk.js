@@ -308,6 +308,8 @@ export function createWalk(host, web, model, ui) {
   orbit.minDistance = 6; orbit.maxDistance = 70;
   orbit.maxPolarAngle = 1.32; orbit.minPolarAngle = 0.12;
   orbit.screenSpacePanning = false;
+  let ovOff = null, ovMoved = false;                       // «Сверху»: сдвиг кадра; повернул сам — вид больше не поправлять
+  orbit.addEventListener('start', () => { ovMoved = true; });
 
   function setRoomLight(room, on, why) {
     if (!lit(room)) return;
@@ -533,7 +535,7 @@ export function createWalk(host, web, model, ui) {
     for (const l of labels) {
       l.el.textContent = '';
       const b = document.createElement('b'); b.textContent = lang === 'en' ? l.r.en : l.r.name;
-      const s = document.createElement('span'); s.className = 'u'; s.textContent = `${l.r.area} m²`;
+      const s = document.createElement('span'); s.className = 'u'; s.textContent = lang === 'en' ? `${String(l.r.area).replace(',', '.')} m²` : `${String(l.r.area).replace('.', ',')} м²`;
       l.el.append(b, s);
     }
   }
@@ -685,6 +687,7 @@ export function createWalk(host, web, model, ui) {
   }
   function applyShift() {
     const w = host.clientWidth, h = host.clientHeight;
+    if (st.mode === 'over' && w && h && ovOff) { camera.setViewOffset(w, h, ovOff[0], ovOff[1], w, h); return; }   // этаж — в свободном от кнопок месте
     if (st.mode !== 'walk' || !w || !h || !st.pitch) { if (camera.view && camera.view.enabled) camera.clearViewOffset(); return; }
     const dy = -Math.tan(st.pitch) / Math.tan(camera.fov * Math.PI / 360) * (h / 2);
     camera.setViewOffset(w, h, 0, dy, w, h);
@@ -697,21 +700,32 @@ export function createWalk(host, web, model, ui) {
     camera.aspect = w / h;
     applyFov();
     miniSetup();
+    if (st.mode === 'over' && !ovMoved) overview();
   }
   new ResizeObserver(resize).observe(host);
   new IntersectionObserver(es => { st.visible = es[0].isIntersecting; }).observe(host);
 
-  function overview() {      // весь этаж в кадре, вид с юго-востока под 50°
-    const xs = rented.flatMap(r => r.poly.map(p => p[0])), zs = rented.flatMap(r => r.poly.map(p => p[1]));
+  function overview() {      // весь этаж, вид с юго-востока под 50°: крупно, как можно, между верхними кнопками и точками обзора
+    const P = [...rooms.values()].filter(r => r.num !== 9 && r.num !== 10).flatMap(r => r.poly.flatMap(p => [new THREE.Vector3(p[0], 0, p[1]), new THREE.Vector3(p[0], web.H || 2.7, p[1])]));
+    const xs = P.map(p => p.x), zs = P.map(p => p.z);
     const mx = (Math.min(...xs) + Math.max(...xs)) / 2, mz = (Math.min(...zs) + Math.max(...zs)) / 2;
-    const rad = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) / 2;
     const w = host.clientWidth || 800, h = host.clientHeight || 600;
-    const fov = (w < h ? 60 : 42) * Math.PI / 180, hf = 2 * Math.atan(Math.tan(fov / 2) * w / h);
-    const dist = rad / Math.sin(Math.min(fov, hf) / 2) * 0.92;
-    const d = new THREE.Vector3(0.35, 0.95, 0.62).normalize();
+    const dock = parseFloat(getComputedStyle(host).getPropertyValue('--dockh')) || 52;
+    const right = w > 1180 && mini ? mini.offsetWidth + 32 : 16;                    // мини-план в этом виде — только на широком экране
+    const box = [16, 76, w - right, Math.max(h - dock - 28, 76 + h * 0.25)];         // свободное место: лево, верх, право, низ
+    const cam = new THREE.PerspectiveCamera(w < h ? 60 : 42, w / h, 0.1, 500), d = new THREE.Vector3(0.35, 0.95, 0.62).normalize(), v = new THREE.Vector3();
+    const at = dist => {                                                          // рамка этажа на экране с такого расстояния, px
+      cam.position.set(mx + d.x * dist, d.y * dist, mz + d.z * dist); cam.lookAt(mx, 0, mz); cam.updateMatrixWorld();
+      const X = [], Y = []; for (const p of P) { v.copy(p).project(cam); X.push((v.x + 1) / 2 * w); Y.push((1 - v.y) / 2 * h); }
+      return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)];
+    };
+    let lo = Math.hypot(Math.max(...xs) - mx, Math.max(...zs) - mz) + 4, hi = orbit.maxDistance;
+    for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2, b = at(m); if (b[2] - b[0] <= box[2] - box[0] && b[3] - b[1] <= box[3] - box[1]) hi = m; else lo = m; }
+    const b = at(hi);
+    ovOff = [(b[0] + b[2] - box[0] - box[2]) / 2, (b[1] + b[3] - box[1] - box[3]) / 2]; ovMoved = false;
     orbit.target.set(mx, 0, mz);
-    camera.position.set(mx + d.x * dist, d.y * dist, mz + d.z * dist);
-    orbit.update();
+    camera.position.copy(cam.position);
+    orbit.update(); applyShift();
   }
   resize();
   overview();

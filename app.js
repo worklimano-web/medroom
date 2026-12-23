@@ -4,8 +4,8 @@
 // 3D-прогулка (модель грузится при первом открытии), чертежи (листы и PDF).
 // Надписи — сразу на двух языках в одной ячейке (видна одна): смена языка ничего не сдвигает и не обрезает.
 // Приложение: manifest.webmanifest + sw.js — «Установить» (Android, ПК) или «На экран „Домой“» (iPhone): открывается без адресной строки.
-import { createWalk } from './walk.js?v=202612231338';
-const VER = '202612231338';                       // версия сборки: браузер не берёт старые файлы из кэша
+import { createWalk } from './walk.js?v=202612231353';
+const VER = '202612231353';                       // версия сборки: браузер не берёт старые файлы из кэша
 
 const pl = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 11 || n % 100 > 14) ? b : c;   // 1 лист, 2 листа, 5 листов
 const T = {
@@ -234,8 +234,8 @@ function fitSheets(g, n, ar, caps) {
   for (const max of [9, 4, 3, 2, 1]) {                    // не помещается (маленький телефон) — подпись короче, с многоточием
     for (let k = 1; k <= n; k++) {
       const r = Math.ceil(n / k), col = (W - gap * (k - 1)) / k, row = (H - gap * (r - 1)) / r; if (col < 70) break;
-      const w = Math.min(col, 600), lines = Math.min(max, Math.max(...caps.map(s => lineCount(s.toUpperCase(), w - px - 2, font))));
-      const c = Math.ceil(py + lh * (1 + lines)), h = Math.min(row - c, w / ar), show = Math.min(w, h * ar);   // плашка — на всю ширину колонки: края сетки всегда под переключателем и «Скачать»
+      const w = Math.min(col, 600), N = s => lineCount(s.toUpperCase(), w - px - 2, font), cap = caps.map(s => [N(s.c), Math.min(max, N(s.t))]);
+      const lines = Math.max(...cap.map(x => x[1])), c = Math.ceil(py + lh * Math.max(...cap.map(x => x[0] + x[1]))), h = Math.min(row - c, w / ar), show = Math.min(w, h * ar);   // плашка — на всю ширину колонки: края сетки всегда под переключателем и «Скачать»
       if (h >= 36 && (!best || show > best.show + 0.5 || (show > best.show - 0.5 && r < best.r))) best = { k, r, w, h, c, show, lines, row, max };   // при равном размере — меньше рядов
     }
     if (best) break;
@@ -247,10 +247,10 @@ function fitSheets(g, n, ar, caps) {
   g.style.setProperty('--caph', best.c + 'px');
   g.style.setProperty('--lines', best.lines);
   // сколько строк вышло на деле (переносы по слогам считает браузер) — подпись точно по тексту, остальное картинке
-  const real = Math.min(best.max, Math.max(...[...g.querySelectorAll('.t .dual>span')].map(e => Math.round(e.scrollHeight / lh))));
-  const c = Math.ceil(py + lh * (1 + real)), h = Math.min(best.row - c, best.w / ar);
-  if (real > 0 && real !== best.lines && h >= 36) {
-    g.style.setProperty('--lines', real); g.style.setProperty('--caph', c + 'px'); g.style.setProperty('--ch', Math.floor(h) + 'px');
+  const num = e => Math.round(e.scrollHeight / lh), real = [...g.querySelectorAll('.cap')].map(q => [num(q.querySelector('.code')), Math.min(best.max, Math.max(...[...q.querySelectorAll('.t .dual>span')].map(num)))]);
+  const c = Math.ceil(py + lh * Math.max(...real.map(x => x[0] + x[1]))), h = Math.min(best.row - c, best.w / ar);
+  if (c !== best.c && h >= 36) {
+    g.style.setProperty('--lines', Math.max(...real.map(x => x[1]))); g.style.setProperty('--caph', c + 'px'); g.style.setProperty('--ch', Math.floor(h) + 'px');
   }
 }
 function layoutGallery() {                               // у объекта может не быть листов (ALKIRA 22.12: PDF не выпускали)
@@ -354,8 +354,9 @@ let dmode = 'work', fold = -1;
 const srcF = () => (site && site.source) || [];
 const srcLB = () => fold < 0 ? [] : srcF()[fold].items.filter(x => x.thumb);          // просмотр — только то, что есть картинкой (DWG — скачать)
 const setItems = set => set === 'source' ? srcLB() : site[set];
+const SYL = /^(.[аеёиоуыэюя]|[аеёиоуыэюя][^аеёиоуыэюя])[бвгджзклмнпрстфхцчшщ][аеёиоуыэюя]$/i;       // слог кончился: «пере-городка», «стек-лянных»
 const nbh = s => s.replace(/(\d)-([а-яё]+) (?=этаж)/gi, '$1\u2011$2\u00a0').replace(/(\d)-(?=[а-яё\d])/gi, '$1\u2011')      // «1-й этаж» и «1-1» не разрывать, длинное слово переносить по слогам
-  .replace(/[а-яё]{10,}/gi, x => x.replace(/([а-яё]{3}[аеёиоуыэюя])(?=[бвгджзклмнпрстфхцчшщ][аеёиоуыэюя][а-яё]{2})/gi, '$1\u00ad'));
+  .replace(/[а-яё]{9,}/gi, x => [...x].map((c, i) => c + (i > 1 && i < x.length - 3 && SYL.test(x.slice(i - 1, i + 3)) ? '\u00ad' : '')).join(''));
 const srcTitle = (s, L, brief) => { const n = L === 'en' ? s.en : s.ru; return nbh(brief ? n.split(': ')[0].replace(/ \((офис|office)[^)]*\)/, '') : n) + (s.pages > 1 ? ' · ' + T[L].s_page(s.page, s.pages) : ''); };   // brief — для плашки
 function goDraw(mode, f) {                                 // «назад» телефона: из папки — к папкам
   if (mode === dmode && f === fold) return;
@@ -386,6 +387,8 @@ function drawHead() {                                      // переключа
   a.append(q, el('span', 'ps', 'PDF'));
 }
 const sheetShort = (s, L) => L === 'en' ? `${s.kind_en} ${s.code.replace((site.code || '') + '-', '')}` : nbh(s.kind === 'P' ? s.name.split(',')[0] : s.name.replace(': ', ' ').replace(/([A-Z])-(\d)/g, '$1\u2011$2'));   // план — коротко, до запятой; «E-05» не рвётся
+const code1 = s => String(s).replace(/-/g, '\u2011').replace(/([^,]) /g, '$1\u00a0');   // код листа — целиком; два кода переносятся после запятой
+const capOf = (c, ...t) => t.map(x => ({ c, t: x }));
 function buildSheets() {
   if (!site) return;
   if (dmode === 'src' && !srcF().length) { dmode = 'work'; fold = -1; }
@@ -393,7 +396,7 @@ function buildSheets() {
   if (sheetEls && sheetEls.key === key) return;
   drawHead();
   if (dmode === 'src') return buildSource(key);
-  sheetEls = Object.assign([], { key, ratio: site.sheets.length ? site.sheets[0].w / site.sheets[0].h : 1.41, caps: site.sheets.flatMap(s => [sheetShort(s, 'ru'), sheetShort(s, 'en')]) });
+  sheetEls = Object.assign([], { key, ratio: site.sheets.length ? site.sheets[0].w / site.sheets[0].h : 1.41, caps: site.sheets.flatMap(s => capOf(code1(s.code), sheetShort(s, 'ru'), sheetShort(s, 'en'))) });
   const g = $('sgrid'); g.textContent = '';
   site.sheets.forEach((s, i) => {                          // плашка: лист и короткая подпись под ним (код, название)
     const b = el('button', 'card sheetc'); b.type = 'button';
@@ -402,7 +405,7 @@ function buildSheets() {
     ph.append(img);
     const cap = el('div', 'cap'), ti = el('span', 't');
     dual(ti, sheetShort(s, 'ru'), sheetShort(s, 'en'));
-    cap.append(el('span', 'code', s.code), ti);
+    cap.append(el('span', 'code', code1(s.code)), ti);
     b.append(ph, cap);
     b.addEventListener('click', () => openLB('sheets', i));
     g.append(b);
@@ -412,7 +415,7 @@ function buildSheets() {
 }
 
 function buildSource(key) {                               // папки → файлы: плашки того же вида, что и листы
-  sheetEls = Object.assign([], { key, ratio: 1.41, caps: fold < 0 ? srcF().flatMap(F => [F.ru, F.en]) : srcF()[fold].items.flatMap(s => [srcTitle(s, 'ru', true), srcTitle(s, 'en', true)]) });
+  sheetEls = Object.assign([], { key, ratio: 1.41, caps: fold < 0 ? srcF().flatMap(F => capOf(T.ru.s_n(F.items.length), F.ru, F.en)) : srcF()[fold].items.flatMap(s => capOf(code1(s.code), srcTitle(s, 'ru', true), srcTitle(s, 'en', true))) });
   const g = $('sgrid'); g.textContent = '';
   const tile = (tag, thumb, code, ru, en) => {
     const b = el(tag, 'card sheetc'); if (tag === 'button') b.type = 'button';
@@ -432,7 +435,7 @@ function buildSource(key) {                               // папки → фа
   } else {
     let k = 0;
     for (const s of srcF()[fold].items) {
-      const x = tile(s.thumb ? 'button' : 'a', s.thumb, [s.code, s.code], srcTitle(s, 'ru', true), srcTitle(s, 'en', true));
+      const x = tile(s.thumb ? 'button' : 'a', s.thumb, [code1(s.code), code1(s.code)], srcTitle(s, 'ru', true), srcTitle(s, 'en', true));
       if (s.thumb) { const i = k++; x.b.addEventListener('click', () => openLB('source', i)); sheetEls.splice(i, 0, x); }
       else { x.b.href = s.pdf; x.b.setAttribute('download', s.name); sheetEls.push(x); }
     }
