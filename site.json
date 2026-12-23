@@ -415,6 +415,9 @@
   "file": "MDR_komplekt_2026-12-21.pdf",
   "mb": 0.8
  },
+ "model": true,
+ "fmt": "A3",
+ "data": {},
  "source": [],
  "source_set": null,
  "has": {
