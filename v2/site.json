@@ -24,7 +24,7 @@
    "short": "Medcentre",
    "floor": "1st floor · option 2",
    "hero_kick": "Interior project · 1st floor · option 2",
-   "hero_h": "Medical centre <i>reconstruction</i>",
+   "hero_h": "Medcentre <i>reconstruction</i>",
    "hero_p": "Option 2: no partition with a door at the corridor — Therapist 2 and treatment room glass in one line; physiotherapy next to the server room, gynecologist in the former physiotherapy room.",
    "facts": [
     {
@@ -269,7 +269,7 @@
   {
    "key": "hall_lounge",
    "ru": "Холл и лаунж",
-   "en": "Hall and lounge",
+   "en": "Hall & lounge",
    "d_ru": "Холл клиники: лаунж у стальной стены, кухня вдоль ядра, матовые перегородки в чёрных рамах",
    "d_en": "Clinic hall: lounge by the steel wall, kitchen along the core, frosted partitions in black frames",
    "room": 6,
@@ -341,7 +341,7 @@
   {
    "key": "corridor",
    "ru": "Проход к Процедурной",
-   "en": "Passage to the treatment room",
+   "en": "Treatment corridor",
    "d_ru": "Без перегородки с дверью: стекло Терапевта 2 и Процедурной одной линией до двери Терапевта",
    "d_en": "No partition with a door: Therapist 2 and treatment room glass in one line up to the therapist's door",
    "room": 6,
@@ -414,5 +414,11 @@
  "pdf": {
   "file": "MDR_variant2_komplekt_2026-12-21.pdf",
   "mb": 0.8
+ },
+ "source": [],
+ "source_set": null,
+ "has": {
+  "lights": true,
+  "booths": true
  }
 }

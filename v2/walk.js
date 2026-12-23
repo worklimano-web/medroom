@@ -528,11 +528,12 @@ export function createWalk(host, web, model, ui) {
       labels.push({ r, el, p: new THREE.Vector3(r.seed[0], 0.3, r.seed[1]) });
     }
   }
+  labels.sort((a, b) => parseFloat(String(b.r.area).replace(',', '.')) - parseFloat(String(a.r.area).replace(',', '.')));
   function setLabels(lang) {
     for (const l of labels) {
       l.el.textContent = '';
       const b = document.createElement('b'); b.textContent = lang === 'en' ? l.r.en : l.r.name;
-      const s = document.createElement('span'); s.textContent = `${l.r.area} m²`;
+      const s = document.createElement('span'); s.className = 'u'; s.textContent = `${l.r.area} m²`;
       l.el.append(b, s);
     }
   }
@@ -541,12 +542,18 @@ export function createWalk(host, web, model, ui) {
     const show = st.mode === 'over';
     ui.labels.hidden = !show;
     if (!show) return;
-    const w = host.clientWidth, h = host.clientHeight, small = w < 600;
-    for (const l of labels) {
+    const w = host.clientWidth, h = host.clientHeight, small = w < 600, put = [];
+    for (const l of labels) {                              // сначала большие помещения; подпись, которой не хватает места, не рисуем
       v3.copy(l.p).project(camera);
-      const vis = (l.r.rented || !small) && v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
-      l.el.style.display = vis ? '' : 'none';
-      if (vis) l.el.style.transform = `translate(${(v3.x + 1) / 2 * w}px, ${(1 - v3.y) / 2 * h}px) translate(-50%, -50%)`;
+      let vis = (l.r.rented || !small) && v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
+      const x = (v3.x + 1) / 2 * w, y = (1 - v3.y) / 2 * h;
+      if (vis) {
+        l.el.style.display = '';
+        const bw = l.el.offsetWidth / 2, bh = l.el.offsetHeight / 2;
+        vis = !put.some(p => Math.abs(p.x - x) < p.bw + bw && Math.abs(p.y - y) < p.bh + bh);
+        if (vis) { put.push({ x, y, bw, bh }); l.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`; }
+      }
+      if (!vis) l.el.style.display = 'none';
     }
   }
 
@@ -558,8 +565,11 @@ export function createWalk(host, web, model, ui) {
     const own = [...rooms.values()].filter(r => r.num !== 9 && r.num !== 10);
     const xs = own.flatMap(r => r.poly.map(p => p[0])), zs = own.flatMap(r => r.poly.map(p => p[1]));
     const x0 = Math.min(...xs) - 0.5, x1 = Math.max(...xs) + 0.5, z0 = Math.min(...zs) - 0.5, z1 = Math.max(...zs) + 0.5;
-    const W = mini.clientWidth || 180, s = W / (x1 - x0), Hh = (z1 - z0) * s, dpr = Math.min(window.devicePixelRatio || 1, 2);
-    mini.style.height = Hh + 'px';
+    const dock = parseFloat(getComputedStyle(host).getPropertyValue('--dockh')) || 52;
+    const vw = host.clientWidth, small = vw < 600;           // длинный этаж не должен закрывать экран: ограничены и ширина, и высота
+    const s = Math.min(Math.min(small ? 170 : 220, vw * (small ? .42 : .34)) / (x1 - x0), Math.min(host.clientHeight * (small ? .32 : .5), host.clientHeight - dock - 112) / (z1 - z0));   // между верхними кнопками и точками обзора
+    const W = (x1 - x0) * s, Hh = (z1 - z0) * s, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    mini.style.width = W + 'px'; mini.style.height = Hh + 'px';
     mini.width = W * dpr; mini.height = Hh * dpr;
     mview = { x0, z0, s, dpr, W, Hh };
   }
@@ -709,7 +719,7 @@ export function createWalk(host, web, model, ui) {
   frame();
 
   return {
-    setMode, goView, goStart, setLabels,
+    setMode, goView, goStart, setLabels, resize,
     lookAt(pos, look) { if (st.mode !== 'walk') { st.mode = 'walk'; applyMode(); } lookFrom(pos, look); placeCam(); updateRoom(true); },
     setAuto(on) {
       st.auto = on;
